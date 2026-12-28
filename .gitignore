@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# baza de date locala
+/data/
+
+# deploy
+!deploy/.env.example
+/backups/
+/data-demo/
+/.demo-run/

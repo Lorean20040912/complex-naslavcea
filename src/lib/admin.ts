@@ -1,0 +1,267 @@
+import "server-only";
+import { and, asc, desc, eq, gte, inArray } from "drizzle-orm";
+import { z } from "zod";
+import { db, schema as s } from "@/db";
+import { addDays, todayInMoldova } from "./dates";
+import { HOLDING } from "./data";
+import { PARTS, type Part } from "./rev";
+
+export type AdminBooking = {
+  id: number;
+  code: string;
+  unitId: number;
+  checkIn: string;
+  checkOut: string;
+  guests: number;
+  quantity: number;
+  name: string;
+  phone: string;
+  email: string;
+  message: string;
+  extras: { name: string; amount: number }[];
+  total: number;
+  payMethod: string;
+  payPart: string;
+  amountDue: number;
+  amountPaid: number;
+  status: s.BookingStatus;
+  seen: boolean;
+};
+export type AdminUnit = {
+  id: number;
+  name: string;
+  kind: "house" | "dorm" | "camping";
+  /** Hidden units (the old whole houses) stay only so their bookings keep a name. */
+  active: boolean;
+  stock: number;
+  priceMode: "per_person" | "per_unit";
+  priceSummer: number;
+  priceWinter: number;
+  winterFee: number;
+  photos: { id: number; src: string; sort: number }[];
+};
+export type AdminData = {
+  today: string;
+  units: AdminUnit[];
+  extras: { id: number; name: string; price: number; mult: string }[];
+  bookings: AdminBooking[];
+  blocked: { unitId: number; day: string }[];
+  settings: Record<string, string>;
+};
+
+/** The settings the host may change from the panel. */
+export const SETTING_KEYS = ["winterStart", "winterEnd", "depositPct", "phone", "sepaHolder", "sepaIban", "sepaBank"] as const;
+
+/** Loads only the asked parts of the panel's data (all of them when none are named). */
+export async function loadParts(parts: readonly Part[] = PARTS): Promise<Partial<AdminData>> {
+  const today = todayInMoldova();
+  const want = new Set(parts);
+  const out: Partial<AdminData> = { today };
+  const jobs: Promise<void>[] = [];
+  if (want.has("catalog"))
+    jobs.push(
+      (async () => {
+        const [units, photos, extras] = await Promise.all([
+          db.select().from(s.units).orderBy(asc(s.units.sort)),
+          db.select().from(s.photos).orderBy(asc(s.photos.sort), asc(s.photos.id)),
+          db.select().from(s.extras).orderBy(asc(s.extras.sort)),
+        ]);
+        out.units = units.map((u) => ({
+          id: u.id,
+          name: u.name.ro,
+          kind: u.kind,
+          active: u.active,
+          stock: u.stock,
+          priceMode: u.priceMode,
+          priceSummer: u.priceSummer,
+          priceWinter: u.priceWinter,
+          winterFee: u.winterFee,
+          photos: photos.filter((p) => p.unitId === u.id).map((p) => ({ id: p.id, src: p.src, sort: p.sort })),
+        }));
+        out.extras = extras.map((x) => ({ id: x.id, name: x.name.ro, price: x.price, mult: x.mult }));
+      })(),
+    );
+  if (want.has("bookings"))
+    jobs.push(
+      (async () => {
+        // Stays that have not ended yet, plus the last month, so a recent mistake can still be seen.
+        const rows = await db
+          .select()
+          .from(s.bookings)
+          .where(gte(s.bookings.checkOut, addDays(today, -30)))
+          .orderBy(asc(s.bookings.checkIn), desc(s.bookings.id));
+        out.bookings = rows.map((b) => ({
+          id: b.id,
+          code: b.code,
+          unitId: b.unitId,
+          checkIn: b.checkIn,
+          checkOut: b.checkOut,
+          guests: b.guests,
+          quantity: b.quantity,
+          name: b.name,
+          phone: b.phone,
+          email: b.email,
+          message: b.message,
+          extras: b.extras.map((x) => ({ name: x.name, amount: x.amount })),
+          total: b.total,
+          payMethod: b.payMethod,
+          payPart: b.payPart,
+          amountDue: b.amountDue,
+          amountPaid: b.amountPaid,
+          status: b.status,
+          seen: b.seen,
+        }));
+      })(),
+    );
+  if (want.has("days"))
+    jobs.push(
+      (async () => {
+        const rows = await db.select().from(s.blockedDays).where(gte(s.blockedDays.day, addDays(today, -1)));
+        out.blocked = rows.map((b) => ({ unitId: b.unitId, day: b.day }));
+      })(),
+    );
+  if (want.has("settings"))
+    jobs.push(
+      (async () => {
+        const rows = await db.select().from(s.settings);
+        out.settings = Object.fromEntries(rows.filter((r) => (SETTING_KEYS as readonly string[]).includes(r.key)).map((r) => [r.key, r.value]));
+      })(),
+    );
+  await Promise.all(jobs);
+  return out;
+}
+
+export async function loadAdminData(): Promise<AdminData> {
+  return (await loadParts()) as AdminData;
+}
+
+/** Which parts of the data each kind of change touches. */
+export function partsOf(op: Op): Part[] {
+  switch (op.t) {
+    case "status":
+      return ["bookings"];
+    case "block":
+    case "blockDays":
+      return ["days"];
+    case "settings":
+      return ["settings"];
+    default:
+      return ["catalog"];
+  }
+}
+
+const PhotoRow = z.object({ id: z.number().int(), unitId: z.number().int().nullable(), src: z.string().regex(/^\/(img|media)\/[\w.-]+$/), alt: z.object({ ro: z.string(), ru: z.string(), en: z.string() }), sort: z.number().int() });
+
+/**
+ * Every change the panel can make. Applying one returns its opposite,
+ * which the panel keeps for the "Undo the last change" button.
+ */
+export const Op = z.discriminatedUnion("t", [
+  z.object({ t: z.literal("status"), id: z.number().int(), status: z.enum(["pending", "confirmed", "paid", "cancelled", "refused"]), amountPaid: z.number().int().min(0) }),
+  z.object({ t: z.literal("block"), unitId: z.number().int(), day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), on: z.boolean() }),
+  z.object({ t: z.literal("blockDays"), unitId: z.number().int(), days: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(400), on: z.boolean() }),
+  z.object({ t: z.literal("price"), unitId: z.number().int(), field: z.enum(["priceSummer", "priceWinter", "winterFee"]), value: z.number().int().min(0).max(100_000) }),
+  z.object({ t: z.literal("extraPrice"), id: z.number().int(), value: z.number().int().min(0).max(100_000) }),
+  z.object({ t: z.literal("photoDelete"), id: z.number().int() }),
+  z.object({ t: z.literal("photoRestore"), row: PhotoRow }),
+  z.object({ t: z.literal("photoOrder"), unitId: z.number().int(), ids: z.array(z.number().int()).max(200) }),
+  z.object({ t: z.literal("settings"), values: z.partialRecord(z.enum(SETTING_KEYS), z.string().max(200)) }),
+]);
+export type Op = z.infer<typeof Op>;
+
+export class OpError extends Error {}
+
+export async function applyOp(op: Op): Promise<Op> {
+  switch (op.t) {
+    case "status": {
+      const [b] = await db.select().from(s.bookings).where(eq(s.bookings.id, op.id));
+      if (!b) throw new OpError("Rezervarea nu mai există.");
+      // Putting a refused booking back would take its dates again: allowed only if they are still free.
+      const wasHolding = (HOLDING as readonly string[]).includes(b.status);
+      const willHold = (HOLDING as readonly string[]).includes(op.status);
+      if (!wasHolding && willHold) {
+        const { isFree } = await import("./data");
+        const [u] = await db.select().from(s.units).where(eq(s.units.id, b.unitId));
+        if (!(await isFree(b.unitId, u.stock, b.checkIn, b.checkOut, b.quantity)))
+          throw new OpError("Zilele acestei rezervări au fost luate între timp.");
+      }
+      await db
+        .update(s.bookings)
+        .set({ status: op.status, amountPaid: op.amountPaid, seen: true, ...(op.status !== b.status ? { statusAt: new Date().toISOString() } : {}) })
+        .where(eq(s.bookings.id, op.id));
+      return { t: "status", id: b.id, status: b.status, amountPaid: b.amountPaid };
+    }
+    case "block": {
+      if (op.on) await db.insert(s.blockedDays).values({ unitId: op.unitId, day: op.day }).onConflictDoNothing();
+      else await db.delete(s.blockedDays).where(and(eq(s.blockedDays.unitId, op.unitId), eq(s.blockedDays.day, op.day)));
+      return { ...op, on: !op.on };
+    }
+    case "blockDays": {
+      // Closes or opens several days at once; the undo touches only the days that really changed.
+      if (!op.days.length) return { ...op, on: !op.on };
+      const where = and(eq(s.blockedDays.unitId, op.unitId), inArray(s.blockedDays.day, op.days));
+      const existing = new Set((await db.select({ day: s.blockedDays.day }).from(s.blockedDays).where(where)).map((r) => r.day));
+      if (op.on) {
+        const add = op.days.filter((d) => !existing.has(d));
+        if (add.length) await db.insert(s.blockedDays).values(add.map((day) => ({ unitId: op.unitId, day }))).onConflictDoNothing();
+        return { t: "blockDays", unitId: op.unitId, days: add, on: false };
+      }
+      const removed = op.days.filter((d) => existing.has(d));
+      if (removed.length) await db.delete(s.blockedDays).where(where);
+      return { t: "blockDays", unitId: op.unitId, days: removed, on: true };
+    }
+    case "price": {
+      const [u] = await db.select().from(s.units).where(eq(s.units.id, op.unitId));
+      if (!u) throw new OpError("Nu există.");
+      await db.update(s.units).set({ [op.field]: op.value }).where(eq(s.units.id, op.unitId));
+      return { ...op, value: u[op.field] };
+    }
+    case "extraPrice": {
+      const [x] = await db.select().from(s.extras).where(eq(s.extras.id, op.id));
+      if (!x) throw new OpError("Nu există.");
+      await db.update(s.extras).set({ price: op.value }).where(eq(s.extras.id, op.id));
+      return { ...op, value: x.price };
+    }
+    case "photoDelete": {
+      const [p] = await db.select().from(s.photos).where(eq(s.photos.id, op.id));
+      if (!p) throw new OpError("Poza nu mai există.");
+      if (p.unitId !== null) {
+        const left = await db.select({ id: s.photos.id }).from(s.photos).where(eq(s.photos.unitId, p.unitId));
+        if (left.length < 2) throw new OpError("Trebuie să rămână cel puțin o poză.");
+      }
+      // The file stays on disk, so the photo can come back with "Undo".
+      await db.delete(s.photos).where(eq(s.photos.id, op.id));
+      return { t: "photoRestore", row: p };
+    }
+    case "photoRestore": {
+      await db.insert(s.photos).values(op.row).onConflictDoNothing();
+      return { t: "photoDelete", id: op.row.id };
+    }
+    case "photoOrder": {
+      const rows = await db.select({ id: s.photos.id, sort: s.photos.sort }).from(s.photos).where(eq(s.photos.unitId, op.unitId)).orderBy(asc(s.photos.sort), asc(s.photos.id));
+      const known = new Set(rows.map((r) => r.id));
+      const ids = op.ids.filter((id) => known.has(id));
+      await db.transaction(async (tx) => {
+        for (const [i, id] of ids.entries()) await tx.update(s.photos).set({ sort: i + 1 }).where(eq(s.photos.id, id));
+      });
+      return { t: "photoOrder", unitId: op.unitId, ids: rows.map((r) => r.id) };
+    }
+    case "settings": {
+      const keys = Object.keys(op.values) as (typeof SETTING_KEYS)[number][];
+      const before = await db.select().from(s.settings).where(inArray(s.settings.key, keys));
+      const prev = Object.fromEntries(keys.map((k) => [k, before.find((r) => r.key === k)?.value ?? ""]));
+      for (const k of keys) {
+        const v = op.values[k]!.trim();
+        validateSetting(k, v);
+        await db.insert(s.settings).values({ key: k, value: v }).onConflictDoUpdate({ target: s.settings.key, set: { value: v } });
+      }
+      return { t: "settings", values: prev };
+    }
+  }
+}
+
+function validateSetting(k: string, v: string) {
+  if ((k === "winterStart" || k === "winterEnd") && !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) throw new OpError("Data iernii trebuie scrisă ca LL-ZZ, de exemplu 11-01.");
+  if (k === "depositPct" && !(/^\d+$/.test(v) && Number(v) >= 0 && Number(v) <= 100)) throw new OpError("Avansul trebuie să fie între 0 și 100.");
+  if (k === "sepaIban" && v && !/^[A-Z]{2}\d{2}[A-Z0-9 ]{10,40}$/i.test(v)) throw new OpError("IBAN-ul nu pare corect. Verificați-l.");
+}

@@ -1,0 +1,1 @@
+ALTER TABLE `units` ADD `winter_fee` integer DEFAULT 0 NOT NULL;

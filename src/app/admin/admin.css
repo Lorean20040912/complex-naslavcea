@@ -1,0 +1,115 @@
+/* The panel keeps its red accent: the host knows it, and red marks the buttons that cancel or refuse. */
+:root{--red:#a8232e;--redd:#861a24;--blue:#3a2a20;--blued:#2b211b}
+/* Host panel: large type, large buttons, phone first. Ported from the approved prototype. */
+.adm{min-height:100vh;background:var(--bg2);font-size:20px;line-height:1.45;padding-bottom:120px}
+.ab{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(3vw,16px);background:#2b211b;color:#fff;font-size:16px;border-bottom:4px solid #a8232e}
+.ab a,.ab button{color:#fff;white-space:nowrap;flex:none;display:inline-flex;align-items:center;min-height:44px;background:none;border:0;font-size:16px;text-decoration:underline;padding:0}
+.ab .r{display:flex;gap:18px}
+.ap{max-width:760px;margin:auto;padding:24px 16px}
+.ap h2{font-size:34px}.ap h3{font-size:26px;margin:28px 0 12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+.tiles button{position:relative;min-height:150px;padding:18px;border:2px solid var(--line);border-radius:20px;background:var(--card);text-align:left;display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
+.tiles b{font:700 27px/1.1 var(--serif)}.tiles span{font-size:17px;color:var(--mute)}
+.tiles .hot{background:var(--red);border-color:var(--red);color:#fff}.tiles .hot span{color:inherit}
+@media(max-width:480px){.tiles{grid-template-columns:1fr}.tiles button{min-height:112px}}
+.big{min-height:60px;padding:10px 22px;border-radius:16px;border:2px solid var(--line);background:var(--card);font-weight:800;font-size:20px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);cursor:pointer}
+.big.yes{background:#1d6b40;border-color:transparent;color:#fff}
+.big.no{color:var(--red);border-color:var(--red)}
+.big:disabled{opacity:.5;cursor:wait}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.acts>*{flex:1 1 180px}
+.rc{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:20px;margin-bottom:14px}
+.rc.p{border-color:var(--red)}
+.rc.off{opacity:.65}
+.rc b.n{display:block;font:700 26px/1.15 var(--serif);margin-bottom:6px}.rc p{margin:0 0 4px}
+.badge{display:inline-block;font-size:15px;font-weight:800;border-radius:999px;padding:2px 12px;margin-bottom:8px;background:var(--bg2)}
+.badge.new{background:var(--red);color:#fff}
+.pick{display:grid;gap:14px;margin:10px 0 20px}
+.pgroup{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pgroup .ph{grid-column:1/-1;font-weight:800;font-size:15px;color:var(--mute);margin-top:2px}
+.pick button{min-height:56px;border:2px solid var(--line);border-radius:14px;background:var(--card);font-weight:800;text-align:left;padding:8px 16px;font-size:19px}
+.pick button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.ap .calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.ap .calh b{font:700 24px var(--serif)}
+.ap .calh button{width:56px;height:56px;font-size:28px;border-radius:50%;border:1px solid var(--line);background:var(--card)}
+.ap .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.ap .cal .w{font-size:15px;font-weight:800;color:var(--mute);padding:4px 0}
+.ap .cal button{height:56px;font-size:20px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-weight:600}
+.ap .cal button.blk{background:#3a3f4a;color:#fff}
+.ap .cal button.bk{background:var(--blue);color:#fff}
+.ap .cal button.part{background:repeating-linear-gradient(135deg,#d7e3f4 0 6px,#fff 6px 12px)}
+.ap .cal button:disabled{opacity:.35}
+.ap .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:18px;margin-top:16px}
+.ap .legend i{display:inline-block;width:22px;height:22px;border-radius:5px;vertical-align:-4px;margin-right:6px;border:1px solid var(--line)}
+.pr{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;gap:8px;text-align:center;margin-top:10px}
+.pr button{height:64px;border-radius:16px;border:2px solid var(--line);background:var(--bg2);font-size:32px;font-weight:800}
+.pr strong{font:700 30px var(--serif)}
+.ph{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.ph figure{margin:0;background:var(--card);border:2px solid var(--line);border-radius:18px;overflow:hidden;padding-bottom:14px}
+.ph img{aspect-ratio:4/3;object-fit:cover;width:100%}.ph .acts{padding:0 14px}.ph .acts>*{flex-basis:110px;font-size:18px}
+.ph p{margin:12px 14px 0;font-weight:800}
+.help li{margin-bottom:8px}
+.fld2{display:grid;gap:6px;margin-bottom:16px;font-weight:800}
+.fld2 input{border:2px solid var(--line);border-radius:14px;padding:14px;font-size:20px;background:#fff}
+.fld2 small{font-weight:400;color:var(--mute);font-size:16px}
+.undo{position:fixed;inset:auto 0 0;background:#121a2b;color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:center;gap:10px 20px;flex-wrap:wrap;z-index:30;font-size:19px}
+.undo button{min-height:52px;padding:0 20px;border-radius:14px;border:0;background:#fff;color:#121a2b;font-weight:800;font-size:18px}
+.atoast{position:fixed;left:50%;top:76px;translate:-50% 0;background:#1d1b1a;color:#fff;padding:14px 20px;border-radius:14px;z-index:99;font-size:19px;max-width:calc(100% - 32px)}
+.atoast.err{background:var(--red)}
+.ask{width:min(520px,calc(100% - 24px));padding:26px;font-size:20px;border:0;border-radius:22px}
+.ask h3{font-size:28px}
+.ask::backdrop{background:rgba(10,16,28,.6)}
+.login{max-width:440px;margin:10vh auto;padding:28px;background:var(--card);border-radius:22px;border:2px solid var(--line)}
+.login h1{font-size:32px}
+
+/* Icons on the main buttons, so each one is recognised at a glance. */
+.tiles button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-content:center;column-gap:16px;row-gap:2px}
+.tiles .ic{grid-row:1/3;font-style:normal;font-size:42px;line-height:1;width:64px;height:64px;display:grid;place-items:center;border-radius:16px;background:var(--bg2)}
+.tiles .hot .ic{background:rgba(255,255,255,.2)}
+.tiles b,.tiles span{grid-column:2}
+.help li{margin-bottom:10px}
+/* Home: what needs an answer first, then who arrives soon. */
+.alert{display:grid;gap:4px;width:100%;text-align:left;margin:8px 0 18px;padding:18px 20px;border:0;border-radius:18px;background:var(--red);color:#fff;font-size:21px;box-shadow:0 8px 20px rgba(168,35,46,.25)}
+.alert span{font-size:17px;opacity:.95}
+.soon{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:6px 20px 14px;margin:14px 0 6px}
+.soon h3{margin:14px 0 8px!important;font-size:22px!important}
+.soon ul{list-style:none;padding:0;margin:0}
+.soon li{display:grid;padding:10px 0;border-top:1px dashed var(--line)}
+.soon li b{font-size:19px;text-transform:capitalize}
+.soon li span{font-size:17px;color:var(--mute)}
+.soon p{color:var(--mute)}
+.tiles b{font-size:24px}
+
+/* Calendar: big days, a symbol on each, one clear panel for what to do. */
+.big-legend{display:grid!important;gap:8px!important;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 16px;margin:4px 0 14px!important;font-size:18px!important}
+.lg{display:inline-grid!important;place-items:center;width:34px!important;height:30px!important;border-radius:8px!important;font-style:normal;font-size:16px;vertical-align:middle!important;margin-right:8px!important}
+.lg.free{background:#fff;border:2px solid #7fb08f!important}
+.lg.blk{background:#5b5048;border:0!important}
+.lg.bk{background:#f6d6d9;border:2px solid var(--red)!important}
+.howto{background:#fff7e0;border:2px solid #ecd9a0;border-radius:14px;padding:12px 16px;font-size:19px}
+.ap .calh{gap:8px}
+.ap .calh button{width:auto;min-width:56px;padding:0 14px;border-radius:14px;font-size:22px;display:inline-flex;align-items:center;gap:6px}
+.ap .calh button small{font-size:15px;font-weight:700;color:var(--mute)}
+.ap .calh b{font-size:23px;text-align:center}
+.ap .cal button.d{height:62px;display:grid;grid-template-rows:1fr auto;place-items:center;padding:4px 0;border-radius:12px;position:relative}
+.ap .cal .num{font-size:21px;font-weight:800;line-height:1}
+.ap .cal .st{font-size:14px;line-height:1;min-height:14px}
+.ap .cal button.free{background:#fff;border:2px solid #b9d6c1}
+.ap .cal button.blk{background:#5b5048;color:#fff;border:2px solid #5b5048}
+.ap .cal button.bk{background:#f6d6d9;color:var(--ink);border:2px solid var(--red)}
+.ap .cal button.part{background:#fff1d6;border:2px solid #e0b860}
+.ap .cal button.today .num{text-decoration:underline;text-underline-offset:4px}
+.ap .cal button.sel{background:#d9efe0;color:var(--ink);border:4px solid #1d6b40;z-index:1}
+.ap .cal button.sel.blk{background:#3f6b4e;color:#fff}
+.ap .cal button.sel.bk{background:#f6d6d9}
+.ap .cal button:disabled{opacity:.3}
+.selbox{position:sticky;bottom:10px;z-index:5;margin-top:18px;background:var(--card);border:3px solid #1d6b40;border-radius:20px;padding:16px 18px;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.selbox .when{font-size:20px;margin:0 0 8px}
+.selbox .when b{font-size:22px}
+.selbox .who p{margin:4px 0;font-size:18px}
+.selbox .who a{color:var(--red);font-weight:800}
+.selbox .note{font-size:16px;color:var(--mute)}
+.big.shut{background:#5b5048;border-color:transparent;color:#fff}
+.tip{margin-top:20px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 16px;font-size:18px}
+.tip summary{font-weight:800;cursor:pointer}
+.tip p{margin:10px 0 0}
+.pick button[aria-pressed=true]{background:#1d6b40;border-color:#1d6b40}

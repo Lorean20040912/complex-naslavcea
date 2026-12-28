@@ -1,0 +1,33 @@
+# On the server, in /opt/site/deploy:   docker compose up -d --build
+services:
+  app:
+    build: ..
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SITE_URL: https://visit-naslavcea.md
+    volumes:
+      - ../data:/app/data # database + uploaded photos; backed up every night
+    expose:
+      - "3000"
+    logging:
+      options: { max-size: "10m", max-file: "3" }
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # HTTPS certificates
+      - caddy-config:/config
+    logging:
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  caddy-data:
+  caddy-config:

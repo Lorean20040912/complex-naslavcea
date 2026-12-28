@@ -1,0 +1,568 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { addDays, nightsBetween, parseDay, todayInMoldova } from "@/lib/dates";
+import { amountDue, extraFits, isWinter, quote } from "@/lib/pricing";
+import { fill, lei, type Dict, type Locale } from "@/lib/i18n";
+import type { SiteData } from "@/lib/data";
+import { maxPeople, perWord, shortName } from "@/lib/units";
+import type { OpenBooking } from "./BookButton";
+import { getBusy, rangeFree } from "./busy";
+
+type Method = "card" | "sepa" | "arrival";
+type Done = { code: string; amountDue: number; link?: string; sepa: { holder: string; iban: string; bank: string; reference: string } | null };
+
+const monthStart = (day: string) => day.slice(0, 8) + "01";
+const shiftMonth = (m: string, n: number) => {
+  const d = parseDay(m);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1)).toISOString().slice(0, 10);
+};
+
+/** 1 noapte / 2 nopți; 1 ночь / 2 ночи / 5 ночей; 1 night / 2 nights. */
+function nightWord(n: number, lang: Locale, t: Dict["booking"]) {
+  const cat = new Intl.PluralRules(lang).select(n);
+  return cat === "one" ? t.night : cat === "few" ? t.nightsFew : t.nights;
+}
+
+export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: SiteData }) {
+  const t = d.booking;
+  const dlg = useRef<HTMLDialogElement>(null);
+  const [step, setStep] = useState(1);
+  const [unitSlug, setUnitSlug] = useState(data.units[0]?.slug ?? "");
+  const [checkIn, setIn] = useState<string | null>(null);
+  const [checkOut, setOut] = useState<string | null>(null);
+  const [month, setMonth] = useState("");
+  const [today, setToday] = useState("");
+  const [guests, setGuests] = useState(2);
+  const [quantity, setQuantity] = useState(1);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [form, setForm] = useState({ name: "", phone: "", email: "", message: "", website: "" });
+  const [method, setMethod] = useState<Method>(data.cardEnabled ? "card" : "arrival");
+  const [part, setPart] = useState<"deposit" | "full">("deposit");
+  const [busy, setBusy] = useState<Set<string>>(new Set());
+  const [note, setNote] = useState("");
+  const [sending, setSending] = useState(false);
+  const [done, setDone] = useState<Done | null>(null);
+
+  const unit = data.units.find((u) => u.slug === unitSlug) ?? data.units[0];
+  const maxGuests = unit.kind === "camping" ? unit.capacity * quantity : maxPeople(unit);
+  const extras = data.extras.filter((x) => extraFits(x.slug, unit));
+  const [propSlug, setPropSlug] = useState(unit.property);
+  const propUnits = data.units.filter((u) => u.property === propSlug);
+  const nights = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0;
+  const q = useMemo(
+    () => (checkIn && checkOut ? quote(unit, data.seasons, checkIn, checkOut, guests, quantity, data.extras, chosen) : null),
+    [unit, data, checkIn, checkOut, guests, quantity, chosen],
+  );
+  const due = q ? amountDue(q.total, method, part, data.depositPct) : 0;
+
+  async function loadBusy(slug: string, fresh = false) {
+    const b = await getBusy(slug, fresh);
+    setBusy(b);
+    return b;
+  }
+
+  // Opened from any "Book" button or from the search bar.
+  useEffect(() => {
+    const onOpen = async (e: Event) => {
+      const o = (e as CustomEvent<OpenBooking>).detail ?? {};
+      const tday = todayInMoldova();
+      const first = data.units.find((u) => u.property === o.property) ?? data.units[0];
+      const slug = o.unit && data.units.some((u) => u.slug === o.unit) ? o.unit : first.slug;
+      const u = data.units.find((x) => x.slug === slug)!;
+      setToday(tday);
+      setStep(1);
+      setDone(null);
+      setNote("");
+      setUnitSlug(slug);
+      setPropSlug(u.property);
+      setQuantity(1);
+      setGuests(Math.max(u.minGuests, Math.min(o.guests ?? 2, maxPeople(u))));
+      setChosen((o.extras ?? []).filter((x) => data.extras.some((e) => e.slug === x)));
+      setIn(o.checkIn ?? null);
+      setOut(o.checkOut ?? null);
+      setMonth(monthStart(o.checkIn ?? tday));
+      dlg.current?.showModal();
+      const b = await loadBusy(slug, true);
+      if (o.checkIn && o.checkOut && !rangeFree(b, o.checkIn, o.checkOut)) {
+        setIn(null);
+        setOut(null);
+        setNote(t.notFree);
+      }
+    };
+    window.addEventListener("booking:open", onOpen);
+    return () => window.removeEventListener("booking:open", onOpen);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
+
+  async function pickUnit(slug: string) {
+    const u = data.units.find((x) => x.slug === slug)!;
+    setUnitSlug(slug);
+    setPropSlug(u.property);
+    setQuantity(1);
+    setGuests((g) => Math.max(u.minGuests, Math.min(g, maxPeople(u))));
+    const b = await loadBusy(slug);
+    if (checkIn && checkOut && !rangeFree(b, checkIn, checkOut)) {
+      setIn(null);
+      setOut(null);
+      setNote(t.notFree);
+    }
+  }
+
+  function pickDay(day: string) {
+    setNote("");
+    if (!checkIn || checkOut || day <= checkIn) {
+      if (busy.has(day)) return;
+      setIn(day);
+      setOut(null);
+      return;
+    }
+    if (rangeFree(busy, checkIn, day)) setOut(day);
+    else {
+      setNote(t.busyDates);
+      setIn(busy.has(day) ? null : day);
+      setOut(null);
+    }
+  }
+
+  async function send() {
+    if (!checkIn || !checkOut) return;
+    setSending(true);
+    setNote("");
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          unit: unit.slug,
+          checkIn,
+          checkOut,
+          guests,
+          quantity,
+          extras: chosen.filter((x) => extraFits(x, unit)),
+          ...form,
+          payMethod: method,
+          payPart: part,
+          lang,
+        }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (res.status === 409) {
+        await loadBusy(unit.slug, true);
+        setIn(null);
+        setOut(null);
+        setStep(1);
+        setNote(t.notFree);
+        return;
+      }
+      if (!res.ok) {
+        setNote(t.error);
+        return;
+      }
+      setDone(j as Done);
+      setStep(5);
+      getBusy(unit.slug, true);
+    } catch {
+      setNote(t.error);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const fmt = (day: string) => {
+    const x = parseDay(day);
+    return `${x.getUTCDate()} ${t.months[x.getUTCMonth()].slice(0, 3)}`;
+  };
+
+  const summary = () =>
+    !q ? (
+      <div className="sum">
+        <div>{t.pickDates}</div>
+      </div>
+    ) : (
+      <div className="sum">
+        <div>
+          <span>
+            {unit.name[lang]}
+            {unit.kind === "camping" && quantity > 1 ? ` × ${quantity}` : ""} · {fmt(checkIn!)} – {fmt(checkOut!)}
+          </span>
+          <span>
+            {nights} {nightWord(nights, lang, t)}
+          </span>
+        </div>
+        <div>
+          <span>
+            {t.lodging}
+            {unit.breakfastIncluded ? ` (${t.breakfast})` : ""}
+          </span>
+          <span>{lei(q.lodging, lang)}</span>
+        </div>
+        {q.extrasTotal > 0 && (
+          <div>
+            <span>{t.extras}</span>
+            <span>{lei(q.extrasTotal, lang)}</span>
+          </div>
+        )}
+        <div className="t">
+          <span>{t.total}</span>
+          <span>{lei(q.total, lang)}</span>
+        </div>
+      </div>
+    );
+
+  const calendar = () => {
+    if (!month) return null;
+    const first = parseDay(month);
+    const startPad = (first.getUTCDay() + 6) % 7;
+    const days = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+    const cells = [];
+    for (let i = 0; i < startPad; i++) cells.push(<span key={"p" + i} />);
+    for (let n = 1; n <= days; n++) {
+      const day = addDays(month, n - 1);
+      const past = day < today;
+      const isBusy = busy.has(day);
+      const canBeCheckout = !!checkIn && !checkOut && day > checkIn;
+      let cls = "";
+      if (day === checkIn || day === checkOut) cls = "sel";
+      else if (checkIn && checkOut && day > checkIn && day < checkOut) cls = "rng";
+      else if (isBusy) cls = "bk";
+      cells.push(
+        <button
+          type="button"
+          key={day}
+          className={cls}
+          disabled={past || (isBusy && !canBeCheckout)}
+          aria-label={`${n} ${t.months[first.getUTCMonth()]}${isBusy ? ", " + t.busy : ""}`}
+          aria-pressed={cls === "sel"}
+          onClick={() => pickDay(day)}
+        >
+          {n}
+        </button>,
+      );
+    }
+    const name = t.months[first.getUTCMonth()];
+    return (
+      <>
+        <div className="calh">
+          <button type="button" aria-label={t.prevMonth} disabled={month <= monthStart(today)} onClick={() => setMonth(shiftMonth(month, -1))}>
+            ‹
+          </button>
+          <b>
+            {name[0].toUpperCase() + name.slice(1)} {first.getUTCFullYear()}
+          </b>
+          <button type="button" aria-label={t.nextMonth} onClick={() => setMonth(shiftMonth(month, 1))}>
+            ›
+          </button>
+        </div>
+        <div className="cal">
+          {t.weekdays.map((w) => (
+            <span key={w} className="w">
+              {w}
+            </span>
+          ))}
+          {cells}
+        </div>
+        <div className="legend">
+          <span>
+            <i style={{ background: "var(--bg2)" }} />
+            {t.free}
+          </span>
+          <span>
+            <i style={{ background: "repeating-linear-gradient(135deg,#f1d9d9 0 3px,#e6c3c3 3px 6px)" }} />
+            {t.busy}
+          </span>
+          <span>
+            <i style={{ background: "var(--red)" }} />
+            {t.chosen}
+          </span>
+        </div>
+      </>
+    );
+  };
+
+  const price = (u: (typeof data.units)[number]) =>
+    `${lei(isWinter(checkIn ?? todayInMoldova(), data.seasons) ? u.priceWinter : u.priceSummer, lang)} ${perWord(u, d)}`;
+
+  let body: React.ReactNode = null;
+  let foot: React.ReactNode = null;
+
+  if (step === 1) {
+    body = (
+      <>
+        <div className="ptabs" role="group" aria-label={t.pickHouse}>
+          {data.properties.map((p) => (
+            <button type="button" key={p.slug} aria-pressed={p.slug === propSlug} onClick={() => pickUnit(data.units.find((u) => u.property === p.slug)!.slug)}>
+              {p.name}
+            </button>
+          ))}
+        </div>
+        <div className="opts">
+          {propUnits.map((u) => (
+            <button type="button" key={u.slug} className="opt" aria-pressed={u.slug === unit.slug} onClick={() => pickUnit(u.slug)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {u.photos[0] && <img src={u.photos[0].src} alt="" />}
+              <div>
+                <b>{shortName(u.name[lang])}</b>
+                <br />
+                <span>
+                  {t.upTo} {maxPeople(u)} {t.pers} · {price(u)}
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
+        {calendar()}
+        {summary()}
+      </>
+    );
+    foot = (
+      <>
+        <span />
+        <button className="btn" disabled={!nights} style={nights ? undefined : { opacity: 0.5 }} onClick={() => setStep(2)}>
+          {t.next}
+        </button>
+      </>
+    );
+  }
+
+  if (step === 2) {
+    body = (
+      <>
+        {unit.kind === "camping" && (
+          <div className="fld">
+            <span>
+              {t.tents} ({t.max} {unit.stock})
+            </span>
+            <div className="qty">
+              <button type="button" aria-label="−" onClick={() => setQuantity(Math.max(1, quantity - 1))}>
+                −
+              </button>
+              <strong>{quantity}</strong>
+              <button type="button" aria-label="+" onClick={() => setQuantity(Math.min(unit.stock, quantity + 1))}>
+                +
+              </button>
+            </div>
+          </div>
+        )}
+        <div className="fld">
+          <label htmlFor="bG">
+            {t.guests} ({t.max} {maxGuests})
+          </label>
+          <select id="bG" value={Math.min(guests, maxGuests)} onChange={(e) => setGuests(Number(e.target.value))}>
+            {Array.from({ length: maxGuests - unit.minGuests + 1 }, (_, i) => unit.minGuests + i).map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </div>
+        {extras.length > 0 && <p style={{ fontWeight: 800, marginBottom: 8 }}>{t.addToStay}</p>}
+        {extras.map((x) => (
+          <label className="chk" key={x.slug}>
+            <input
+              type="checkbox"
+              checked={chosen.includes(x.slug)}
+              onChange={(e) => setChosen(e.target.checked ? [...chosen, x.slug] : chosen.filter((c) => c !== x.slug))}
+            />
+            <span>
+              {x.name[lang]}
+              <br />
+              <small className="note">
+                {lei(x.price, lang)} / {d.mult[x.mult]}
+              </small>
+            </span>
+          </label>
+        ))}
+        {summary()}
+      </>
+    );
+    foot = (
+      <>
+        <button className="btn ghost" onClick={() => setStep(1)}>
+          {t.back}
+        </button>
+        <button
+          className="btn"
+          onClick={() => {
+            setGuests(Math.min(guests, maxGuests));
+            setStep(3);
+          }}
+        >
+          {t.next}
+        </button>
+      </>
+    );
+  }
+
+  if (step === 3) {
+    const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
+    body = (
+      <>
+        <div className="row2">
+          <div className="fld">
+            <label htmlFor="bN">{t.name}</label>
+            <input id="bN" autoComplete="name" value={form.name} onChange={set("name")} required />
+          </div>
+          <div className="fld">
+            <label htmlFor="bP">{t.phone}</label>
+            <input id="bP" type="tel" autoComplete="tel" placeholder="+373 …" value={form.phone} onChange={set("phone")} required />
+          </div>
+        </div>
+        <div className="fld">
+          <label htmlFor="bE">{t.email}</label>
+          <input id="bE" type="email" autoComplete="email" inputMode="email" required value={form.email} onChange={set("email")} />
+        </div>
+        <div className="fld">
+          <label htmlFor="bM">{t.message}</label>
+          <textarea id="bM" rows={3} placeholder={t.messagePh} value={form.message} onChange={set("message")} />
+        </div>
+        <div className="hp" aria-hidden="true">
+          <input tabIndex={-1} autoComplete="off" value={form.website} onChange={set("website")} />
+        </div>
+      </>
+    );
+    foot = (
+      <>
+        <button className="btn ghost" onClick={() => setStep(2)}>
+          {t.back}
+        </button>
+        <button
+          className="btn"
+          onClick={() => {
+            if (form.name.trim().length < 2 || form.phone.trim().length < 6 || !/^[^s@]+@[^s@]+.[^s@]+$/.test(form.email.trim())) {
+              setNote(t.needNamePhone);
+              return;
+            }
+            setNote("");
+            setStep(4);
+          }}
+        >
+          {t.toPay}
+        </button>
+      </>
+    );
+  }
+
+  if (step === 4) {
+    const methods: [Method, string, string][] = [
+      ...(data.cardEnabled ? ([["card", t.card, t.cardText]] as [Method, string, string][]) : []),
+      ...(data.sepaEnabled ? ([["sepa", t.sepa, t.sepaText]] as [Method, string, string][]) : []),
+      ["arrival", t.arrival, t.arrivalText],
+    ];
+    body = (
+      <>
+        {method !== "arrival" && (
+          <div className="seg" role="radiogroup" aria-label={t.payNow}>
+            <label>
+              <input type="radio" name="part" checked={part === "deposit"} onChange={() => setPart("deposit")} />
+              {t.deposit} {data.depositPct}%
+            </label>
+            <label>
+              <input type="radio" name="part" checked={part === "full"} onChange={() => setPart("full")} />
+              {t.full}
+            </label>
+          </div>
+        )}
+        <div className="pay">
+          {methods.map(([m, title, text]) => (
+            <label key={m}>
+              <input type="radio" name="pay" checked={method === m} onChange={() => setMethod(m)} />
+              <b>{title}</b>
+              <span>{text}</span>
+            </label>
+          ))}
+        </div>
+        {summary()}
+        {method !== "arrival" && (
+          <div className="sum" style={{ marginTop: 10 }}>
+            <div className="t" style={{ border: 0, padding: 0, margin: 0 }}>
+              <span>{t.dueNow}</span>
+              <span>{lei(due, lang)}</span>
+            </div>
+          </div>
+        )}
+      </>
+    );
+    foot = (
+      <>
+        <button className="btn ghost" onClick={() => setStep(3)} disabled={sending}>
+          {t.back}
+        </button>
+        <button className="btn" onClick={send} disabled={sending}>
+          {sending ? t.sending : method === "sepa" ? t.sendSepa : method === "card" ? `${t.pay} ${lei(due, lang)}` : t.sendBooking}
+        </button>
+      </>
+    );
+  }
+
+  if (step === 5 && done) {
+    body = (
+      <div className="ok">
+        <div className="seal">✓</div>
+        <h3>
+          {t.thanks}
+          {form.name.trim() ? `, ${form.name.trim().split(/\s+/)[0]}` : ""}!
+        </h3>
+        <p>{fill(t.codeLine, { code: done.code, unit: unit.name[lang], from: fmt(checkIn!), to: fmt(checkOut!) })}</p>
+        {done.sepa && (
+          <div className="sepa">
+            {fill(t.sepaLine, { amount: lei(done.amountDue, lang) })}
+            <br />
+            {done.sepa.holder}
+            <br />
+            IBAN: <code>{done.sepa.iban}</code>
+            <br />
+            {done.sepa.bank}
+            <br />
+            <code>{done.sepa.reference}</code>
+          </div>
+        )}
+        <p className="note">{t.pendingLine}</p>
+        {done.link && (
+          <p>
+            <a className="btn" href={done.link}>
+              👤 {d.trips.open}
+            </a>
+          </p>
+        )}
+        <p className="note">✉️ {fill(d.trips.mailedTo, { email: form.email.trim() })}</p>
+        <p className="note">
+          <a href={`tel:${data.phone.replace(/\s/g, "")}`}>{data.phone}</a>
+        </p>
+      </div>
+    );
+    foot = (
+      <>
+        <span />
+        <button className="btn ghost" onClick={() => dlg.current?.close()}>
+          {t.close}
+        </button>
+      </>
+    );
+  }
+
+  return (
+    <dialog ref={dlg} aria-labelledby="bkT">
+      <div className="dh">
+        <h3 id="bkT">{step > 4 ? t.done : `${step}. ${t.steps[step - 1]}`}</h3>
+        <button type="button" className="x" aria-label={t.close} onClick={() => dlg.current?.close()}>
+          ✕
+        </button>
+      </div>
+      <div className="steps">
+        {t.steps.map((s, i) => (
+          <i key={s} className={i < step ? "on" : ""} />
+        ))}
+      </div>
+      <div className="db">
+        {body}
+        {note && (
+          <p className="err" role="alert">
+            {note}
+          </p>
+        )}
+      </div>
+      <div className="df">{foot}</div>
+    </dialog>
+  );
+}

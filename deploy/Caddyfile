@@ -1,0 +1,19 @@
+# Caddy gets and renews the HTTPS certificates by itself, once the domain points to this server.
+www.visit-naslavcea.md {
+	redir https://visit-naslavcea.md{uri} permanent
+}
+
+visit-naslavcea.md {
+	encode zstd gzip
+	request_body {
+		max_size 30MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options SAMEORIGIN
+		-Server
+	}
+	reverse_proxy app:3000
+}

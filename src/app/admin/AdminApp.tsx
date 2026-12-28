@@ -1,0 +1,871 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { AdminBooking, AdminData, Op } from "@/lib/admin";
+import { addDays, eachNight, nightsBetween, parseDay } from "@/lib/dates";
+import { changePassword, logoutAction, markSeen, runOp, sync, type Patch } from "./actions";
+import type { Revs } from "@/lib/rev";
+import { houseName, shortName } from "@/lib/units";
+
+type View = "home" | "rez" | "cal" | "pret" | "poze" | "setari" | "ajutor";
+
+const MON = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"];
+const lei = (n: number) => `${Math.round(n).toLocaleString("ro-RO")} lei`;
+const fmt = (d: string) => {
+  const x = parseDay(d);
+  return `${x.getUTCDate()} ${MON[x.getUTCMonth()]}`;
+};
+const WD = ["duminică", "luni", "marți", "miercuri", "joi", "vineri", "sâmbătă"];
+/** "vineri, 3 ianuarie" */
+const fmtLong = (d: string) => `${WD[parseDay(d).getUTCDay()]}, ${fmt(d)}`;
+const HOLDING = ["pending", "confirmed", "paid"];
+const STATUS: Record<string, string> = {
+  pending: "Așteaptă răspunsul",
+  confirmed: "Confirmată",
+  paid: "Plătită",
+  refused: "Refuzată",
+  cancelled: "Anulată",
+};
+
+/** Shrinks a phone photo before sending it, so it uploads fast on a slow connection. */
+async function shrink(file: File): Promise<Blob> {
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k);
+    c.height = Math.round(bmp.height * k);
+    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.88));
+    return blob ?? file;
+  } catch {
+    return file;
+  }
+}
+
+export function AdminApp({ initial, revs, who }: { initial: AdminData; revs: Revs; who: string }) {
+  const [data, setData] = useState(initial);
+  // The versions of the data this screen has; the server sends only the parts that differ.
+  const revsRef = useRef(revs);
+  const merge = (patch: Patch, r?: Revs) => {
+    if (r) revsRef.current = r;
+    setData((d) => ({ ...d, ...patch }));
+  };
+  const [view, setView] = useState<View>("home");
+  const [unitId, setUnitId] = useState(initial.units.find((u) => u.active)?.id ?? 0);
+  const [month, setMonth] = useState(initial.today.slice(0, 8) + "01");
+  const [sel, setSel] = useState<{ a: string | null; b: string | null }>({ a: null, b: null });
+  const [undo, setUndo] = useState<{ ops: Op[]; msg: string } | null>(null);
+  const [toast, setToast] = useState<{ msg: string; err?: boolean } | null>(null);
+  const [ask, setAsk] = useState<{ title: string; text: string; yes: string; fn: () => void } | null>(null);
+  const [working, setWorking] = useState(false);
+  const [freshIds, setFreshIds] = useState<Set<number>>(new Set());
+  const askRef = useRef<HTMLDialogElement>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const say = (msg: string, err = false) => {
+    setToast({ msg, err });
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), err ? 5000 : 2800);
+  };
+
+  useEffect(() => {
+    if (ask) askRef.current?.showModal();
+    else askRef.current?.close();
+  }, [ask]);
+
+  // Changes made from another phone or computer (and new bookings) show up here on their own:
+  // every 20 seconds, when the phone wakes up, when the browser comes back to this tab.
+  useEffect(() => {
+    let busy = false;
+    const again = async () => {
+      if (busy || document.visibilityState !== "visible") return;
+      busy = true;
+      try {
+        const r = await sync(revsRef.current);
+        if (r) merge(r.data, r.revs);
+      } catch {
+        // no signal right now: the next try will catch up
+      } finally {
+        busy = false;
+      }
+    };
+    const t = setInterval(again, 20_000);
+    document.addEventListener("visibilitychange", again);
+    window.addEventListener("focus", again);
+    window.addEventListener("pageshow", again);
+    window.addEventListener("online", again);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", again);
+      window.removeEventListener("focus", again);
+      window.removeEventListener("pageshow", again);
+      window.removeEventListener("online", again);
+    };
+  }, []);
+
+  function go(v: View) {
+    setView(v);
+    setUndo(null);
+    setSel({ a: null, b: null });
+    window.scrollTo(0, 0);
+    if (v !== "rez")
+      sync(revsRef.current)
+        .then((r) => r && merge(r.data, r.revs))
+        .catch(() => {});
+    if (v === "rez") {
+      const ids = data.bookings.filter((b) => !b.seen).map((b) => b.id);
+      setFreshIds(new Set(ids));
+      if (ids.length) {
+        markSeen(ids);
+        setData({ ...data, bookings: data.bookings.map((b) => ({ ...b, seen: true })) });
+      }
+    }
+  }
+
+  /** Runs one or more changes; on success the opposite changes become the "Undo" button. */
+  async function change(ops: Op[], msg: string) {
+    if (working) return;
+    setWorking(true);
+    const undoOps: Op[] = [];
+    try {
+      for (const op of ops) {
+        const r = await runOp(op, revsRef.current);
+        if (!r.ok) {
+          say(r.error, true);
+          break;
+        }
+        merge(r.data, r.revs);
+        undoOps.unshift(r.undo);
+      }
+      if (undoOps.length) setUndo({ ops: undoOps, msg });
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  async function doUndo() {
+    if (!undo || working) return;
+    setWorking(true);
+    try {
+      for (const op of undo.ops) {
+        const r = await runOp(op, revsRef.current);
+        if (!r.ok) {
+          say(r.error, true);
+          return;
+        }
+        merge(r.data, r.revs);
+      }
+      setUndo(null);
+      say("Gata, totul e ca înainte.");
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  const active = data.units.filter((u) => u.active);
+  const unit = active.find((u) => u.id === unitId) ?? active[0];
+  // Units are named "Pensiune · Camera": group them by guesthouse.
+  const groups = [...new Set(active.map((u) => houseName(u.name)))].map((h) => ({ h, units: active.filter((u) => houseName(u.name) === h) }));
+  const unitName = (id: number) => data.units.find((u) => u.id === id)?.name ?? "";
+  const back = (
+    <button className="big" onClick={() => go("home")}>
+      ← Înapoi la început
+    </button>
+  );
+  const picker = (
+    <div className="pick" role="group" aria-label="Alegeți camera">
+      {groups.map((g) => (
+        <div className="pgroup" key={g.h}>
+          {g.h && <span className="ph">{g.h}</span>}
+          {g.units.map((u) => (
+            <button
+              key={u.id}
+              aria-pressed={u.id === unit.id}
+              onClick={() => {
+                setUnitId(u.id);
+                setSel({ a: null, b: null });
+              }}
+            >
+              {u.id === unit.id ? "✓ " : ""}
+              {shortName(u.name)}
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+
+  const money = (b: AdminBooking) => {
+    if (!HOLDING.includes(b.status))
+      return b.amountPaid > 0 ? `Plătise ${lei(b.amountPaid)}: banii trebuie întorși.` : `Total: ${lei(b.total)}. Nu a plătit nimic.`;
+    if (b.amountPaid >= b.total) return `Plătit tot: ${lei(b.total)}`;
+    if (b.amountPaid > 0) return `Avans plătit: ${lei(b.amountPaid)}. La sosire mai plătește ${lei(b.total - b.amountPaid)}.`;
+    if (b.payMethod === "sepa" && b.status === "pending")
+      return `Plătește prin transfer ${lei(b.amountDue)}, cu codul ${b.code}. Verificați în bancă dacă au venit banii. Total: ${lei(b.total)}.`;
+    if (b.payMethod === "card" && b.status === "pending") return `Plata cu cardul nu s-a terminat. Total: ${lei(b.total)}.`;
+    return `Plătește la sosire: ${lei(b.total)}`;
+  };
+
+  const card = (b: AdminBooking) => {
+    const n = nightsBetween(b.checkIn, b.checkOut);
+    const holding = HOLDING.includes(b.status);
+    const tel = b.phone.replace(/[^+\d]/g, "");
+    return (
+      <article key={b.id} className={`rc ${b.status === "pending" ? "p" : ""} ${holding ? "" : "off"}`}>
+        {freshIds.has(b.id) && b.status === "pending" ? <span className="badge new">Nouă</span> : <span className="badge">{STATUS[b.status]}</span>}
+        <b className="n">{b.name}</b>
+        <p>
+          <b>
+            {unitName(b.unitId)}
+            {b.quantity > 1 ? ` × ${b.quantity}` : ""}
+          </b>
+          , {b.guests} {b.guests > 1 ? "persoane" : "persoană"}
+        </p>
+        <p>
+          Vine <b>{fmtLong(b.checkIn)}</b>, pleacă {fmtLong(b.checkOut)} · {n} {n > 1 ? "nopți" : "noapte"}
+        </p>
+        <p>{money(b)}</p>
+        {b.extras.length > 0 && <p>Extra: {b.extras.map((x) => x.name).join(", ")}</p>}
+        <p>Telefon: {b.phone}</p>
+        {b.email && <p>Email: {b.email}</p>}
+        {b.message && <p>Mesaj: {b.message}</p>}
+        <p className="note">Cod: {b.code}</p>
+        {holding && (
+          <div className="acts">
+            {b.status === "pending" && (
+              <button
+                className="big yes"
+                disabled={working}
+                onClick={() =>
+                  b.payMethod === "sepa"
+                    ? change(
+                        [{ t: "status", id: b.id, status: b.amountDue >= b.total ? "paid" : "confirmed", amountPaid: b.amountDue }],
+                        "Rezervarea e confirmată, banii sunt notați." + (b.email ? " ✉️ Clientul primește un email peste 3 minute." : ""),
+                      )
+                    : change([{ t: "status", id: b.id, status: "confirmed", amountPaid: b.amountPaid }], "Rezervarea e confirmată." + (b.email ? " ✉️ Clientul primește un email peste 3 minute." : ""))
+                }
+              >
+                {b.payMethod === "sepa" ? "Au venit banii, confirmă" : "Confirmă"}
+              </button>
+            )}
+            {b.status === "confirmed" && b.amountPaid < b.total && (
+              <button
+                className="big yes"
+                disabled={working}
+                onClick={() => change([{ t: "status", id: b.id, status: "paid", amountPaid: b.total }], `${b.name} a plătit tot.` + (b.email ? " ✉️ Clientul primește un email peste 3 minute." : ""))}
+              >
+                A plătit tot
+              </button>
+            )}
+            {tel && (
+              <a className="big" href={`tel:${tel}`}>
+                Sună clientul
+              </a>
+            )}
+            <button
+              className="big no"
+              disabled={working}
+              onClick={() =>
+                setAsk({
+                  title: b.status === "pending" ? "Refuzați rezervarea?" : "Anulați rezervarea?",
+                  text: `${b.name}, ${fmt(b.checkIn)} – ${fmt(b.checkOut)}. Zilele devin libere pe site.${b.amountPaid ? " Clientul a plătit deja, deci trebuie să îi întoarceți banii." : ""}`,
+                  yes: b.status === "pending" ? "Da, refuz" : "Da, anulez",
+                  fn: () =>
+                    change(
+                      [{ t: "status", id: b.id, status: b.status === "pending" ? "refused" : "cancelled", amountPaid: b.amountPaid }],
+                      (b.status === "pending" ? "Rezervarea a fost refuzată." : "Rezervarea a fost anulată.") + (b.email ? " ✉️ Clientul primește un email peste 3 minute." : ""),
+                    ),
+                })
+              }
+            >
+              {b.status === "pending" ? "Refuză" : "Anulează rezervarea"}
+            </button>
+          </div>
+        )}
+      </article>
+    );
+  };
+
+  const pendingCount = data.bookings.filter((b) => b.status === "pending" && b.checkOut >= data.today).length;
+  const newCount = data.bookings.filter((b) => !b.seen).length;
+  const upcoming = data.bookings
+    .filter((b) => (b.status === "confirmed" || b.status === "paid") && b.checkOut > data.today && b.checkIn <= addDays(data.today, 30))
+    .slice(0, 4);
+
+  let body: React.ReactNode = null;
+
+  if (view === "home")
+    body = (
+      <>
+        <h2>Bună ziua!</h2>
+        {pendingCount > 0 && (
+          <button className="alert" onClick={() => go("rez")}>
+            <b>🔔 {pendingCount > 1 ? `${pendingCount} rezervări noi așteaptă` : "O rezervare nouă așteaptă"} răspunsul dumneavoastră</b>
+            <span>Apăsați aici ca să o vedeți →</span>
+          </button>
+        )}
+        <section className="soon">
+          <h3>Cine vine în curând</h3>
+          {upcoming.length ? (
+            <ul>
+              {upcoming.map((b) => (
+                <li key={b.id}>
+                  <b>{b.checkIn === data.today ? "Azi" : b.checkIn === addDays(data.today, 1) ? "Mâine" : fmtLong(b.checkIn)}</b>
+                  <span>
+                    {b.name} · {unitName(b.unitId)} · {b.guests} {b.guests > 1 ? "persoane" : "persoană"} · {nightsBetween(b.checkIn, b.checkOut)}{" "}
+                    {nightsBetween(b.checkIn, b.checkOut) > 1 ? "nopți" : "noapte"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Nu vine nimeni în următoarele 30 de zile.</p>
+          )}
+        </section>
+        <h3>Ce doriți să faceți?</h3>
+        <div className="tiles">
+          <button onClick={() => go("cal")}>
+            <i className="ic" aria-hidden="true">📅</i>
+            <b>Închid sau deschid zile</b>
+            <span>Când o cameră e ocupată sau liberă</span>
+          </button>
+          <button onClick={() => go("rez")}>
+            <i className="ic" aria-hidden="true">📋</i>
+            <b>Rezervările</b>
+            <span>{newCount ? `${newCount} noi` : "Toate, cu telefonul oamenilor"}</span>
+          </button>
+          <button onClick={() => go("pret")}>
+            <i className="ic" aria-hidden="true">💰</i>
+            <b>Prețuri</b>
+            <span>Camere și servicii</span>
+          </button>
+          <button onClick={() => go("poze")}>
+            <i className="ic" aria-hidden="true">🖼️</i>
+            <b>Poze</b>
+            <span>Adăugați sau ștergeți</span>
+          </button>
+        </div>
+        <div className="acts">
+          <button className="big" onClick={() => go("setari")}>
+            ⚙️ Date de plată și setări
+          </button>
+          <button className="big" onClick={() => go("ajutor")}>
+            ❓ Am nevoie de ajutor
+          </button>
+        </div>
+      </>
+    );
+
+  if (view === "rez") {
+    const live = data.bookings.filter((b) => b.checkOut >= data.today);
+    const pending = live.filter((b) => b.status === "pending");
+    const ok = live.filter((b) => b.status === "confirmed" || b.status === "paid");
+    const closed = data.bookings.filter((b) => !HOLDING.includes(b.status)).slice(-5).reverse();
+    body = (
+      <>
+        {back}
+        <h3>Așteaptă răspunsul dumneavoastră</h3>
+        {pending.length ? pending.map(card) : <p>Nu e nimic de confirmat.</p>}
+        <h3>Urmează să vină</h3>
+        {ok.length ? ok.map(card) : <p>Deocamdată nu vine nimeni.</p>}
+        {closed.length > 0 && (
+          <>
+            <h3>Refuzate sau anulate de curând</h3>
+            {closed.map(card)}
+          </>
+        )}
+      </>
+    );
+  }
+
+  if (view === "cal") {
+    const first = parseDay(month);
+    const pad = (first.getUTCDay() + 6) % 7;
+    const days = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+    const holdingHere = data.bookings.filter((b) => b.unitId === unit.id && HOLDING.includes(b.status));
+    const taken = new Map<string, number>();
+    for (const b of holdingHere) for (const d of eachNight(b.checkIn, b.checkOut)) taken.set(d, (taken.get(d) ?? 0) + b.quantity);
+    const blocked = new Set(data.blocked.filter((b) => b.unitId === unit.id).map((b) => b.day));
+    const isFull = (d: string) => (taken.get(d) ?? 0) >= unit.stock;
+    const whoOn = (d: string) => holdingHere.filter((b) => b.checkIn <= d && d < b.checkOut);
+
+    // The chosen days, first to last, whatever order they were tapped in.
+    const from = sel.a && sel.b && sel.b < sel.a ? sel.b : sel.a;
+    const to = sel.a && sel.b ? (sel.b < sel.a ? sel.a : sel.b) : sel.a;
+    const range: string[] = [];
+    if (from && to) for (let d = from; d <= to; d = addDays(d, 1)) range.push(d);
+    const inRange = (d: string) => !!from && !!to && d >= from && d <= to;
+    const toClose = range.filter((d) => !blocked.has(d) && !isFull(d));
+    const toOpen = range.filter((d) => blocked.has(d));
+    const clientDays = range.filter((d) => isFull(d) && !blocked.has(d));
+    const clients = [...new Map(range.flatMap(whoOn).map((b) => [b.id, b])).values()];
+
+    const monthName = (d: Date) => MON[d.getUTCMonth()][0].toUpperCase() + MON[d.getUTCMonth()].slice(1);
+    const shift = (k: number) => new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + k, 1));
+    const prev = shift(-1);
+    const next = shift(1);
+    const canPrev = month > data.today.slice(0, 8) + "01";
+
+    const tap = (day: string) => {
+      if (!sel.a || sel.b) setSel({ a: day, b: null });
+      else setSel({ a: sel.a, b: day });
+    };
+
+    const cells: React.ReactNode[] = [];
+    for (let i = 0; i < pad; i++) cells.push(<span key={"p" + i} />);
+    for (let n = 1; n <= days; n++) {
+      const day = addDays(month, n - 1);
+      const t = taken.get(day) ?? 0;
+      const full = t >= unit.stock;
+      const blk = blocked.has(day);
+      const past = day < data.today;
+      const state = blk ? "blk" : full ? "bk" : t ? "part" : "free";
+      cells.push(
+        <button
+          key={day}
+          className={`d ${state} ${inRange(day) ? "sel" : ""} ${day === data.today ? "today" : ""}`}
+          disabled={past || working}
+          aria-pressed={inRange(day)}
+          aria-label={`${n} ${MON[first.getUTCMonth()]}${blk ? ", închis de dumneavoastră" : full ? ", rezervat de client" : t ? `, ${t} din ${unit.stock} ocupate` : ", liber"}`}
+          onClick={() => tap(day)}
+        >
+          <span className="num">{n}</span>
+          <span className="st" aria-hidden="true">
+            {blk ? "🔒" : full ? "👤" : t ? `${t}/${unit.stock}` : ""}
+          </span>
+        </button>,
+      );
+    }
+
+    const rangeText = from && to ? (from === to ? fmtLong(from) : `${fmtLong(from)} – ${fmtLong(to)}`) : "";
+    const nDays = range.length;
+
+    body = (
+      <>
+        {back}
+        <h2>Închid sau deschid zile</h2>
+        <h3>Ce cameră?</h3>
+        {picker}
+
+        <div className="legend big-legend">
+          <span>
+            <i className="lg free" /> Liber
+          </span>
+          <span>
+            <i className="lg blk">🔒</i> Închis de dumneavoastră
+          </span>
+          <span>
+            <i className="lg bk">👤</i> Vine un client
+          </span>
+        </div>
+
+        <p className="howto">
+          {!sel.a ? (
+            <>
+              <b>Apăsați pe prima zi</b>, apoi pe ultima zi. Pentru o singură zi, apăsați doar pe ea.
+            </>
+          ) : !sel.b ? (
+            <>
+              Acum <b>apăsați pe ultima zi</b>. Sau alegeți mai jos ce faceți cu ziua aleasă.
+            </>
+          ) : (
+            <>Ați ales zilele. Alegeți mai jos ce faceți cu ele.</>
+          )}
+        </p>
+
+        <div className="calh">
+          <button aria-label={`Luna ${monthName(prev)}`} disabled={!canPrev} onClick={() => setMonth(prev.toISOString().slice(0, 10))}>
+            ‹ <small>{canPrev ? monthName(prev) : ""}</small>
+          </button>
+          <b>
+            {monthName(first)} {first.getUTCFullYear()}
+          </b>
+          <button aria-label={`Luna ${monthName(next)}`} onClick={() => setMonth(next.toISOString().slice(0, 10))}>
+            <small>{monthName(next)}</small> ›
+          </button>
+        </div>
+        <div className="cal">
+          {["Lu", "Ma", "Mi", "Jo", "Vi", "Sâ", "Du"].map((w) => (
+            <span key={w} className="w">
+              {w}
+            </span>
+          ))}
+          {cells}
+        </div>
+
+        {from && to && (
+          <div className="selbox" role="region" aria-label="Zilele alese">
+            <p className="when">
+              <b>{rangeText}</b>
+              <br />
+              {nDays === 1 ? "o zi" : `${nDays} zile`} · {unit.name}
+            </p>
+            {clients.length > 0 && (
+              <div className="who">
+                {clients.map((b) => (
+                  <p key={b.id}>
+                    👤 <b>{b.name}</b> stă {fmt(b.checkIn)} – {fmt(b.checkOut)}
+                    {b.phone && (
+                      <>
+                        {" · "}
+                        <a href={`tel:${b.phone.replace(/[^+\d]/g, "")}`}>sună</a>
+                      </>
+                    )}
+                  </p>
+                ))}
+                {clientDays.length > 0 && <p className="note">Zilele cu client rămân cum sunt. Rezervarea o schimbați la „Rezervări”.</p>}
+              </div>
+            )}
+            <div className="acts">
+              {toClose.length > 0 && (
+                <button
+                  className="big shut"
+                  disabled={working}
+                  onClick={async () => {
+                    await change([{ t: "blockDays", unitId: unit.id, days: toClose, on: true }], `Închis: ${rangeText}. Pe site aceste zile nu se mai pot rezerva.`);
+                    setSel({ a: null, b: null });
+                  }}
+                >
+                  🔒 Închide {toClose.length === 1 ? "ziua" : `cele ${toClose.length} zile`}
+                </button>
+              )}
+              {toOpen.length > 0 && (
+                <button
+                  className="big yes"
+                  disabled={working}
+                  onClick={async () => {
+                    await change([{ t: "blockDays", unitId: unit.id, days: toOpen, on: false }], `Deschis: ${rangeText}. Oaspeții pot rezerva din nou.`);
+                    setSel({ a: null, b: null });
+                  }}
+                >
+                  🔓 Deschide {toOpen.length === 1 ? "ziua" : `cele ${toOpen.length} zile`}
+                </button>
+              )}
+              <button className="big" onClick={() => setSel({ a: null, b: null })}>
+                Renunță
+              </button>
+            </div>
+            {!toClose.length && !toOpen.length && <p className="note">În aceste zile vine un client, nu e nimic de închis.</p>}
+          </div>
+        )}
+
+        <details className="tip">
+          <summary>Sfat: omul pleacă dimineața</summary>
+          <p>
+            Dacă cineva stă de pe 3 până pe 5, închideți doar 3 și 4. Pe 5 pleacă, iar altcineva poate veni chiar în aceeași zi.
+          </p>
+        </details>
+      </>
+    );
+  }
+
+  if (view === "pret") {
+    const row = (key: string, title: string, sub: string, value: number, step: number, make: (v: number) => Op) => (
+      <div className="rc" key={key}>
+        <b className="n">{title}</b>
+        <div className="pr">
+          <button aria-label={`Scade prețul: ${title}`} disabled={working || value - step < 0} onClick={() => change([make(value - step)], `${title}: ${lei(value - step)}.`)}>
+            −
+          </button>
+          <div>
+            <strong>{lei(value)}</strong>
+            <br />
+            {sub}
+          </div>
+          <button aria-label={`Crește prețul: ${title}`} disabled={working} onClick={() => change([make(value + step)], `${title}: ${lei(value + step)}.`)}>
+            +
+          </button>
+        </div>
+      </div>
+    );
+    const per = (u: (typeof data.units)[number]) =>
+      u.priceMode === "per_person" ? "de persoană, pe noapte" : u.kind === "camping" ? "de cort, pe noapte" : "de cameră, pe noapte";
+    const MULT: Record<string, string> = { per_person_night: "de persoană, pe noapte", per_person: "de persoană", per_stay: "o dată" };
+    body = (
+      <>
+        {back}
+        {active.map((u) => (
+          <div key={u.id}>
+            <h3>{u.name}</h3>
+            {row(`${u.id}s`, `${u.name}, vara`, per(u), u.priceSummer, 50, (v) => ({ t: "price", unitId: u.id, field: "priceSummer", value: v }))}
+            {row(`${u.id}w`, `${u.name}, iarna`, per(u), u.priceWinter, 50, (v) => ({ t: "price", unitId: u.id, field: "priceWinter", value: v }))}
+            {u.winterFee > 0 &&
+              row(`${u.id}f`, `${u.name}, supliment iarna`, "de cameră, pe noapte", u.winterFee, 50, (v) => ({ t: "price", unitId: u.id, field: "winterFee", value: v }))}
+          </div>
+        ))}
+        <h3>Servicii</h3>
+        {data.extras.map((x) => row(`x${x.id}`, x.name, MULT[x.mult], x.price, 10, (v) => ({ t: "extraPrice", id: x.id, value: v })))}
+        <p>
+          Iarna ține de la {fmt("2000-" + (data.settings.winterStart ?? "11-01"))} până la {fmt("2000-" + (data.settings.winterEnd ?? "03-31"))}. O schimbați la „Date de plată și
+          setări”.
+        </p>
+        <p>Prețul nou apare imediat pe site. Rezervările deja făcute nu se schimbă.</p>
+      </>
+    );
+  }
+
+  if (view === "poze") {
+    const photos = unit.photos;
+    const upload = async (files: FileList | null) => {
+      if (!files?.length || working) return;
+      setWorking(true);
+      const undoOps: Op[] = [];
+      try {
+        for (const f of Array.from(files)) {
+          const fd = new FormData();
+          fd.set("unitId", String(unit.id));
+          fd.set("photo", await shrink(f), f.name.replace(/\.\w+$/, "") + ".jpg");
+          const res = await fetch("/api/admin/photos", { method: "POST", body: fd });
+          const j = await res.json().catch(() => ({ error: "Poza nu s-a putut trimite." }));
+          if (!res.ok) {
+            say(j.error ?? "Poza nu s-a putut trimite.", true);
+            break;
+          }
+          merge(j.data, j.revs);
+          undoOps.unshift(j.undo);
+        }
+        if (undoOps.length) setUndo({ ops: undoOps, msg: undoOps.length > 1 ? `${undoOps.length} poze adăugate.` : "Poza a fost adăugată." });
+      } catch {
+        say("Poza nu s-a putut trimite. Verificați internetul.", true);
+      } finally {
+        setWorking(false);
+      }
+    };
+    body = (
+      <>
+        {back}
+        <h3>1. Alegeți camera</h3>
+        {picker}
+        <h3>2. Pozele ei</h3>
+        <label className="big yes" style={{ width: "100%", marginBottom: 16 }}>
+          {working ? "Se trimite…" : "+ Adaugă poze din telefon"}
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            disabled={working}
+            style={{ position: "absolute", opacity: 0, width: 1, height: 1 }}
+            onChange={(e) => {
+              upload(e.target.files);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        <div className="ph">
+          {photos.map((p, i) => (
+            <figure key={p.id}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.src} alt={`Poza ${i + 1}`} loading="lazy" />
+              <p>{i ? `Poza ${i + 1}` : "Prima poză, cea de pe site"}</p>
+              <div className="acts">
+                {i > 0 && (
+                  <button
+                    className="big"
+                    disabled={working}
+                    onClick={() => change([{ t: "photoOrder", unitId: unit.id, ids: [p.id, ...photos.filter((x) => x.id !== p.id).map((x) => x.id)] }], "Poza e acum prima.")}
+                  >
+                    Pune prima
+                  </button>
+                )}
+                <button
+                  className="big no"
+                  disabled={working}
+                  onClick={() => {
+                    if (photos.length < 2) {
+                      say("Camera are nevoie de cel puțin o poză.");
+                      return;
+                    }
+                    setAsk({
+                      title: "Ștergeți poza?",
+                      text: `Poza ${i + 1} de la ${unit.name} nu va mai apărea pe site.`,
+                      yes: "Da, șterge",
+                      fn: () => change([{ t: "photoDelete", id: p.id }], "Poza a fost ștearsă."),
+                    });
+                  }}
+                >
+                  Șterge
+                </button>
+              </div>
+            </figure>
+          ))}
+        </div>
+      </>
+    );
+  }
+
+  if (view === "setari") body = <Settings data={data} back={back} working={working} save={(values) => change([{ t: "settings", values } as Op], "Setările au fost salvate.")} say={say} />;
+
+  if (view === "ajutor")
+    body = (
+      <>
+        {back}
+        <div className="help">
+          <h3>A venit o rezervare</h3>
+          <ol>
+            <li>Vă vine mesaj pe Telegram. Apăsați „Rezervări”.</li>
+            <li>Dacă vreți să vorbiți cu omul, apăsați „Sună clientul”.</li>
+            <li>Apăsați „Confirmă” sau „Refuză”.</li>
+          </ol>
+          <h3>Omul a plătit prin transfer</h3>
+          <ol>
+            <li>Verificați în bancă dacă au venit banii, cu codul rezervării.</li>
+            <li>Apăsați „Au venit banii, confirmă”.</li>
+          </ol>
+          <h3>V-a sunat cineva și vrea să vină</h3>
+          <ol>
+            <li>Apăsați „Închid sau deschid zile” și alegeți camera.</li>
+            <li>Apăsați pe ziua în care vine omul, apoi pe ultima noapte în care doarme.</li>
+            <li>Apăsați butonul mare „🔒 Închide”. Zilele nu se mai pot rezerva pe site.</li>
+          </ol>
+          <h3>Vreți să deschideți zile închise</h3>
+          <ol>
+            <li>Apăsați pe zilele cu lăcățel 🔒, la fel: prima și ultima.</li>
+            <li>Apăsați butonul verde „🔓 Deschide”.</li>
+          </ol>
+          <h3>Ați greșit ceva</h3>
+          <p>Apăsați „Anulează ultima schimbare”, jos pe ecran.</p>
+          <h3>Emailurile către clienți</h3>
+          <p>
+            Nu trebuie să scrieți nimic. Când confirmați, refuzați sau notați plata, clientul primește singur un email după 3
+            minute. Dacă ați greșit și apăsați „Anulează ultima schimbare” până atunci, emailul nu mai pleacă. Clientul mai primește
+            singur un memento de plată cu 7 zile înainte și unul cu adresa și drumul cu 3 zile înainte de sosire.
+          </p>
+          <h3>Cum găsiți ușor panoul</h3>
+          <p>Puneți panoul ca iconiță pe ecranul telefonului, lângă Viber. Se face o singură dată:</p>
+          <ol>
+            <li>
+              <b>Telefon cu Android (Chrome):</b> deschideți panoul, apăsați cele trei puncte <b>⋮</b> sus în dreapta, apoi „Adăugați pe ecranul de pornire”.
+            </li>
+            <li>
+              <b>iPhone (Safari):</b> deschideți panoul, apăsați butonul de partajare <b>⬆</b> jos, apoi „Adaugă pe ecranul principal”.
+            </li>
+          </ol>
+          <p>De acum apăsați iconița „Panou Beciul” și intrați direct, fără să căutați.</p>
+          <p>Panoul se mai deschide și de pe site: cele trei puncte <b>⋮</b> sus, apoi „Panoul gazdei”.</p>
+          <h3>Nu merge ceva</h3>
+          <p>Sunați-l pe cel care v-a făcut site-ul.</p>
+        </div>
+      </>
+    );
+
+  return (
+    <>
+      <div className="ab">
+        <span>Panoul gazdei · {who}</span>
+        <span className="r">
+          <a href="/ro" target="_blank" rel="noopener">
+            Vezi site-ul
+          </a>
+          <form action={logoutAction}>
+            <button>Ieșire</button>
+          </form>
+        </span>
+      </div>
+      <main className="ap">{body}</main>
+      {undo && (
+        <div className="undo" role="status">
+          <span>{undo.msg}</span>
+          <button onClick={doUndo} disabled={working}>
+            Anulează ultima schimbare
+          </button>
+        </div>
+      )}
+      {toast && (
+        <div className={`atoast ${toast.err ? "err" : ""}`} role="status">
+          {toast.msg}
+        </div>
+      )}
+      <dialog ref={askRef} className="ask" onClose={() => setAsk(null)}>
+        {ask && (
+          <>
+            <h3>{ask.title}</h3>
+            <p>{ask.text}</p>
+            <div className="acts">
+              <button className="big" onClick={() => setAsk(null)}>
+                Nu, înapoi
+              </button>
+              <button
+                className="big no"
+                onClick={() => {
+                  const fn = ask.fn;
+                  setAsk(null);
+                  fn();
+                }}
+              >
+                {ask.yes}
+              </button>
+            </div>
+          </>
+        )}
+      </dialog>
+    </>
+  );
+}
+
+function Settings({
+  data,
+  back,
+  working,
+  save,
+  say,
+}: {
+  data: AdminData;
+  back: React.ReactNode;
+  working: boolean;
+  save: (v: Record<string, string>) => void;
+  say: (m: string, err?: boolean) => void;
+}) {
+  const [v, setV] = useState({ ...data.settings });
+  const [pw, setPw] = useState({ old: "", next: "" });
+  const field = (k: string, label: string, hint?: string, type = "text") => (
+    <label className="fld2" key={k}>
+      {label}
+      {hint && <small>{hint}</small>}
+      <input type={type} value={v[k] ?? ""} onChange={(e) => setV({ ...v, [k]: e.target.value })} />
+    </label>
+  );
+  return (
+    <>
+      {back}
+      <h3>Pentru plata prin transfer</h3>
+      <p>Oaspeții primesc aceste date după rezervare. Cât timp IBAN-ul e gol, transferul nu apare pe site.</p>
+      {field("sepaHolder", "Titularul contului", "Numele firmei, exact ca în bancă")}
+      {field("sepaIban", "IBAN", "Contul în euro, de exemplu MD24…")}
+      {field("sepaBank", "Banca", "Numele băncii și codul SWIFT")}
+      <h3>Pensiunea</h3>
+      {field("phone", "Telefonul de pe site")}
+      {field("depositPct", "Avansul, în procente", "De obicei 30", "number")}
+      {field("winterStart", "Prețul de iarnă începe la", "Luna-ziua, de exemplu 11-01 pentru 1 noiembrie")}
+      {field("winterEnd", "Prețul de iarnă se termină la", "De exemplu 03-31 pentru 31 martie")}
+      <button className="big yes" style={{ width: "100%" }} disabled={working} onClick={() => save(v)}>
+        Salvează
+      </button>
+
+      <h3>Schimbă parola</h3>
+      <label className="fld2">
+        Parola de acum
+        <input type="password" autoComplete="current-password" value={pw.old} onChange={(e) => setPw({ ...pw, old: e.target.value })} />
+      </label>
+      <label className="fld2">
+        Parola nouă
+        <small>Cel puțin 8 semne. Scrieți-o și pe foaia de lângă telefon.</small>
+        <input type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+      </label>
+      <button
+        className="big"
+        style={{ width: "100%" }}
+        onClick={async () => {
+          const err = await changePassword(pw.old, pw.next);
+          if (err) say(err, true);
+          else {
+            setPw({ old: "", next: "" });
+            say("Parola a fost schimbată.");
+          }
+        }}
+      >
+        Schimbă parola
+      </button>
+    </>
+  );
+}

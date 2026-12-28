@@ -1,0 +1,14 @@
+{
+  "name": "Panoul gazdei · La Beciul din Stâncă",
+  "short_name": "Panou Beciul",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "background_color": "#fbf7f0",
+  "theme_color": "#2b211b",
+  "lang": "ro",
+  "icons": [
+    { "src": "/orn/admin-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/orn/admin-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
