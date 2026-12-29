@@ -26,7 +26,7 @@ const en: Dict = {
     items: [
       { b: "Rustic rooms", t: "The 4 guesthouses, furnished in traditional style, blend solid wood, folk textiles and handmade details: the comfort of a house of old." },
       { b: "The kitchen", t: "Fully equipped, with rustic furniture, a fridge and everything you need to cook just like grandma." },
-      { b: "Rest and pampering", t: "The sauna, the salt room and the quiet of nature, after a day on the trails along the Dniester." },
+      { b: "Rest and pampering", t: "A reviving sauna, the salt room and a pool carved into natural stone, its clear water soothing the senses." },
       { b: "Storybook evenings", t: "Friends around the barbecue, the smell of woodsmoke and freshly cooked food under the stars." },
     ],
     storyTitle: "Our story",
@@ -94,6 +94,9 @@ const en: Dict = {
     videoMore: "More on Facebook",
     write: "Message us on WhatsApp",
     viber: "Message us on Viber",
+    partnersLead: "The organisations that support us. Tap a logo to visit their website.",
+    reviewsLead: "Tap a name to read the recommendation.",
+    moldovaTravel: "On Moldova.travel",
   },
   contact: { title: "Contact", host: "Your host", address: "Address", addressText: "Naslavcea village, Ocnița district\nRepublic of Moldova", maps: "Open in Google Maps", phone: "Phone", email: "Email", social: "Social media", mapTitle: "Map: Naslavcea, Ocnița district", mapNote: "Moldova's northernmost village, on the Dniester", route: "Get directions" },
   footer: { support: "Supported by the LAG “33 de Vaduri” through the LEADER Fund", rights: "Photos belong to the complex." },

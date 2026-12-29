@@ -121,12 +121,18 @@ export function Footer({ lang, d }: { lang: Locale; d: Dict }) {
         <div>
           <b>{d.contact.title}</b>
           <a href={`tel:${CONTACT.phone}`}>{CONTACT.phoneText}</a>
-          {CONTACT.emails.slice(0, 2).map((e) => (
+          {CONTACT.emails.map((e) => (
             <a key={e} href={`mailto:${e}`}>
               {e}
             </a>
           ))}
           <span style={{ whiteSpace: "pre-line" }}>{d.contact.addressText}</span>
+          <a href={CONTACT.facebook} target="_blank" rel="noopener">
+            Facebook
+          </a>
+          <a href={CONTACT.instagram} target="_blank" rel="noopener">
+            Instagram
+          </a>
         </div>
         <div>
           <b>{d.brand}</b>

@@ -6,6 +6,8 @@ import { Header } from "@/components/Header";
 import { BookingDialog } from "@/components/BookingDialog";
 import { SearchBar } from "@/components/SearchBar";
 import { Gallery } from "@/components/Gallery";
+import { Reviews } from "@/components/Reviews";
+import { Ico } from "@/components/Ico";
 import { HeroSlides } from "@/components/HeroSlides";
 import { Footer, Head, HouseCard, Img, MobileBar, ServiceCard, siteData } from "@/components/Site";
 
@@ -135,20 +137,41 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         <div className="wrap">
           <Head title={d.misc.title} />
           <h3 className="subh">{d.misc.reviews}</h3>
-          <div className="reviews">
-            {REVIEWS.map((r) => (
-              <figure key={r.who}>
-                <blockquote>{r.text[lang]}</blockquote>
-                <figcaption>
-                  <span className="av" aria-hidden="true">
-                    {r.who.replace(/[^A-ZĂÂÎȘȚ ]/g, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("")}
+          <p className="subl">{d.misc.reviewsLead}</p>
+          <Reviews items={REVIEWS.map((r) => ({ who: r.who, text: r.text[lang] }))} note={lang !== "ro" ? d.misc.translated : undefined} />
+
+          <h3 className="subh">{d.misc.partners}</h3>
+          <p className="subl">{d.misc.partnersLead}</p>
+          <ul className="partners">
+            {PARTNERS.map((p) => {
+              const inner = (
+                <>
+                  <span className="plogo">
+                    {p.logo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={p.logo} alt="" loading="lazy" />
+                    ) : (
+                      <span className="mono" aria-hidden="true">
+                        {p.mono}
+                      </span>
+                    )}
                   </span>
-                  {r.who}
-                  {lang !== "ro" && <small>{d.misc.translated}</small>}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
+                  <span className="pn">{p.name}</span>
+                </>
+              );
+              return (
+                <li key={p.name}>
+                  {p.url ? (
+                    <a href={p.url} target="_blank" rel="noopener">
+                      {inner}
+                    </a>
+                  ) : (
+                    <div>{inner}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
 
           <div className="mgrid">
             <div>
@@ -159,24 +182,23 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
               </a>
             </div>
             <div>
-              <h3 className="subh">{d.misc.partners}</h3>
-              <ul className="chips">
-                {PARTNERS.map((p) => (
-                  <li key={p}>{p}</li>
-                ))}
-              </ul>
               <h3 className="subh">{d.misc.follow}</h3>
               <div className="social">
-                <a href={CONTACT.instagram} target="_blank" rel="noopener">
-                  Instagram
+                <a href={CONTACT.facebook} target="_blank" rel="noopener">
+                  <Ico name="fb" /> Facebook
                 </a>
-                <a href={CONTACT.facebookVideo} target="_blank" rel="noopener">
-                  Facebook
+                <a href={CONTACT.instagram} target="_blank" rel="noopener">
+                  <Ico name="ig" /> Instagram
                 </a>
                 <a href={`https://wa.me/${CONTACT.phone.slice(1)}`} target="_blank" rel="noopener">
-                  WhatsApp
+                  <Ico name="wa" /> WhatsApp
                 </a>
-                <a href={`viber://chat?number=%2B${CONTACT.phone.slice(1)}`}>Viber</a>
+                <a href={`viber://chat?number=%2B${CONTACT.phone.slice(1)}`}>
+                  <Ico name="vb" /> Viber
+                </a>
+                <a href={CONTACT.moldovaTravel} target="_blank" rel="noopener">
+                  <Ico name="mt" /> {d.misc.moldovaTravel}
+                </a>
               </div>
             </div>
           </div>

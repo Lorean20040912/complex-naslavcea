@@ -24,7 +24,7 @@ const ro = {
     items: [
       { b: "Odăi rustice", t: "Cele 4 pensiuni, amenajate în stil tradițional, îmbină lemnul masiv, țesăturile populare și detaliile artizanale: confortul unei case de odinioară." },
       { b: "Bucătăria", t: "Complet echipată, cu mobilier rustic, frigider și tot ce trebuie ca să pregătiți bucate exact ca la bunica." },
-      { b: "Relaxare și răsfăț", t: "Sauna, salina și liniștea naturii, după o zi pe potecile de pe malul Nistrului." },
+      { b: "Relaxare și răsfăț", t: "Sauna revigorantă, salina și bazinul sculptat în piatră naturală, unde apa limpede vă mângâie simțurile." },
       { b: "Seri de poveste", t: "Prietenii adunați în jurul mangalului, miros de lemn ars și bucate proaspăt gătite, sub cerul înstelat." },
     ],
     storyTitle: "Povestea complexului",
@@ -92,6 +92,9 @@ const ro = {
     videoMore: "Mai multe pe Facebook",
     write: "Scrie-ne pe WhatsApp",
     viber: "Scrie-ne pe Viber",
+    partnersLead: "Organizațiile care ne sprijină. Apăsați pe logo ca să le vizitați site-ul.",
+    reviewsLead: "Apăsați pe un nume ca să citiți recomandarea.",
+    moldovaTravel: "Pe Moldova.travel",
   },
   contact: { title: "Contacte", host: "Gazda complexului", address: "Adresa", addressText: "s. Naslavcea, r-nul Ocnița\nRepublica Moldova", maps: "Deschide în Google Maps", phone: "Telefon", email: "Email", social: "Rețele", mapTitle: "Harta: Naslavcea, raionul Ocnița", mapNote: "cel mai nordic sat al Moldovei, pe malul Nistrului", route: "Traseu până la noi" },
   footer: { support: "Susținut de GAL „33 de Vaduri” prin Fondul LEADER", rights: "Fotografiile aparțin complexului." },

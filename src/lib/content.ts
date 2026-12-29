@@ -438,17 +438,19 @@ export const REVIEWS: Review[] = [
 ];
 
 /** Partners, as listed in the concept (no links were given). */
-export const PARTNERS = [
-  "GAL „33 de Vaduri”",
-  "Secția Cultură și Turism, Consiliul Raional Ocnița",
-  "AO Inima Nordului",
-  "AO InnoVillage",
-  "Centrul de Cultură și Artă „Viața Ta”",
-  "ANTRIM",
-  "ONT",
-  "AO a Femeilor „Iunona”",
-  "Centrul de Competențe și Servicii pentru Turism Durabil, Regiunea Nord",
-  "Camera de Comerț și Industrie, filiala Edineț",
+/** Partners from the concept. Logos and links only where an official source was found online. */
+export type Partner = { name: string; logo?: string; url?: string; /** letters shown while there is no logo */ mono?: string };
+export const PARTNERS: Partner[] = [
+  { name: "GAL „33 de Vaduri”", mono: "33" },
+  { name: "Secția Cultură și Turism, Consiliul Raional Ocnița", logo: "/img/parteneri/ocnita.webp", url: "https://ocnita.md/" },
+  { name: "AO Inima Nordului", mono: "IN" },
+  { name: "AO InnoVillage", logo: "/img/parteneri/innovillage.webp", url: "https://villagetravel.md/" },
+  { name: "Centrul de Cultură și Artă „Viața Ta”", mono: "VT" },
+  { name: "ANTRIM", logo: "/img/parteneri/antrim.webp", url: "https://antrim.md/" },
+  { name: "Oficiul Național al Turismului (ONT)", logo: "/img/parteneri/ont.webp", url: "https://turism.gov.md/" },
+  { name: "AO a Femeilor „Iunona”", mono: "Iu" },
+  { name: "Centrul de Competențe și Servicii pentru Turism Durabil, Regiunea Nord", mono: "CCS" },
+  { name: "Camera de Comerț și Industrie, filiala Edineț", logo: "/img/parteneri/cci.webp", url: "https://chamber.md/" },
 ];
 
 export const CONTACT = {
@@ -457,7 +459,10 @@ export const CONTACT = {
   phoneText: "+373 69 26 24 23",
   emails: ["cazare.naslavcea@gmail.com", "visit.naslavcea@gmail.com", "victoriaculicova@mail.ru"],
   instagram: "https://www.instagram.com/naslavcea.cazare.md",
+  facebook: "https://www.facebook.com/LaBeciulDinStanca/",
   facebookVideo: "https://www.facebook.com/share/p/1FkCte3wje/",
+  /** The guesthouse on the national tourism portal. */
+  moldovaTravel: "https://moldova.travel/en/experiences/257-pension-la-beciul-din-stanca",
   /** The destination office of the „Din Inima Nordului” route (from the article). */
   route: { name: "Angela Drotieva", phone: "+37360524445", phoneText: "+373 60 524 445" },
 };
