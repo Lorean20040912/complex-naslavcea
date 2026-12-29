@@ -45,7 +45,8 @@ export type AdminData = {
   units: AdminUnit[];
   extras: { id: number; name: string; price: number; mult: string }[];
   bookings: AdminBooking[];
-  blocked: { unitId: number; day: string }[];
+  /** ext: taken on Booking/Airbnb, copied from their calendar. */
+  blocked: { unitId: number; day: string; ext?: boolean }[];
   settings: Record<string, string>;
 };
 
@@ -117,7 +118,7 @@ export async function loadParts(parts: readonly Part[] = PARTS): Promise<Partial
     jobs.push(
       (async () => {
         const rows = await db.select().from(s.blockedDays).where(gte(s.blockedDays.day, addDays(today, -1)));
-        out.blocked = rows.map((b) => ({ unitId: b.unitId, day: b.day }));
+        out.blocked = rows.map((b) => ({ unitId: b.unitId, day: b.day, ...(b.source ? { ext: true } : {}) }));
       })(),
     );
   if (want.has("settings"))

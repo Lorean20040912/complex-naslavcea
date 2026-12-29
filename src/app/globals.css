@@ -61,7 +61,7 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 .me-link span{display:none}
 @media(min-width:1500px){.me-link span{display:inline}}
 @media(min-width:1281px){.drop .sec{display:none}.drop hr:not(.keep){display:none}}
-@media(max-width:1280px){.nav nav.links{display:none}}
+@media(max-width:1380px){.nav nav.links{display:none}}
 @media(max-width:760px){.nav > .btn{display:none}}
 @media(max-width:600px){
   .nav{gap:8px}
@@ -427,3 +427,81 @@ dialog::backdrop{background:rgba(14,22,17,.6)}
 
 .legal .tpanel p{margin:0;font-size:16px;line-height:1.6}
 .legal .tpanel h2{font-size:20px;margin-bottom:8px}
+
+/* ---- effects in the style of complexcostesti.md ---- */
+[data-r]{opacity:0;transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s);will-change:opacity,transform}
+[data-r=up]{transform:translateY(34px)}
+[data-r=right]{transform:translateX(48px)}
+[data-r=zoom]{transform:scale(.86)}
+[data-r].in{opacity:1;transform:none}
+@media(max-width:760px){[data-r=right]{transform:translateY(30px)}}
+@media(prefers-reduced-motion:reduce){[data-r]{opacity:1;transform:none;transition:none}}
+
+/* photo band with a still background behind the title (parallax) */
+.pband{position:relative;display:grid;place-items:center;min-height:clamp(230px,34vw,400px);padding:40px 20px;text-align:center;color:#fff;background-color:var(--dark);background-size:cover;background-position:center;background-attachment:fixed;overflow:hidden}
+.pband::before{content:"";position:absolute;inset:0;background:rgba(14,22,17,.42)}
+.pband h2{position:relative;margin:0;font-size:clamp(34px,5.4vw,64px);font-weight:500;text-transform:uppercase;letter-spacing:.06em;text-shadow:0 2px 20px rgba(0,0,0,.35)}
+.pband p{position:relative;margin:12px auto 0;max-width:52ch;font-size:clamp(16px,1.5vw,19px);text-shadow:0 1px 10px rgba(0,0,0,.5)}
+/* phones and tablets do not support a still background well: use a normal one */
+@media(hover:none),(max-width:1024px){.pband{background-attachment:scroll}}
+
+/* hero: full screen with a down arrow */
+.hero{min-height:calc(100svh - 66px)}
+.hero .kick{letter-spacing:.28em}
+.hero .down{position:absolute;z-index:2;left:50%;bottom:58px;translate:-50% 0;width:46px;height:46px;display:grid;place-items:center;color:#fff;animation:bob 2.2s ease-in-out infinite}
+.hero .down svg{width:38px;height:38px}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.hero .down{animation:none}}
+
+/* round "up" button */
+.totop{position:fixed;z-index:30;right:18px;bottom:22px;width:50px;height:50px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--tint);color:var(--red);box-shadow:0 6px 18px rgba(31,42,36,.18);opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .3s,transform .3s}
+.totop.show{opacity:1;pointer-events:auto;transform:none}
+.totop:hover{background:var(--red);color:#fff}
+@media(max-width:760px){.totop{bottom:86px;right:12px;width:46px;height:46px}}
+
+/* menu letters like complexcostesti.md: serif capitals */
+.nav nav.links a{font:500 14.5px var(--serif);text-transform:uppercase;letter-spacing:.04em}
+.center{text-align:center;margin:28px 0 0}
+a.obtn-line{display:inline-block;color:var(--ink);text-decoration:none}
+a.obtn-line:hover{background:var(--red);border-color:var(--red);color:#fff}
+.pl figure{margin:0;position:relative}
+.pl figcaption{position:absolute;right:0;bottom:0;max-width:100%;padding:3px 8px;background:rgba(0,0,0,.5);border-top-left-radius:6px}
+.pl figcaption a{color:#fff;font-size:11px;text-decoration:none;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.pl figcaption a:hover{text-decoration:underline}
+.parea{margin:clamp(34px,5vw,56px) 0 18px;font-size:clamp(24px,2.6vw,32px);display:flex;align-items:center;gap:14px}
+.parea::after{content:"";flex:1;height:1px;background:var(--goldl)}
+.pnav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 10px}
+.pnav a{padding:8px 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px}
+.pnav a:hover{border-color:var(--gold)}
+
+/* ---- phones: tidy and short ---- */
+@media(max-width:760px){
+  .band{padding-block:48px}
+  .shead{margin-bottom:24px}
+  .shead .lead{font-size:16px}
+  .hero .down{display:none}
+  /* rows of cards become a strip you slide with the finger; the next card peeks in */
+  .swipe{display:flex!important;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;margin-inline:calc(-1 * max(5vw,18px));padding:4px max(5vw,18px) 14px;scroll-padding-inline:max(5vw,18px);scrollbar-width:none}
+  .swipe::-webkit-scrollbar{display:none}
+  .swipe > *{flex:0 0 84%;scroll-snap-align:start;min-width:0}
+  .feats.swipe > *{flex-basis:72%}
+  .hcard img,.scard img{aspect-ratio:16/11}
+  .search{grid-template-columns:1fr 1fr}
+  .search label:nth-of-type(4){grid-column:1/-1}
+  /* recommendations: names in one sliding row */
+  .revpick{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1 * max(5vw,18px));padding:2px max(5vw,18px) 6px}
+  .revpick::-webkit-scrollbar{display:none}
+  .revpick button{flex:none;max-width:78vw}
+  .revtext{padding:18px}
+  .partners{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .partners li>*{padding:10px 6px 12px;gap:6px}
+  .partners .plogo{height:54px}
+  .partners .plogo img{max-height:54px}
+  .partners .mono{width:50px;height:50px;font-size:17px}
+  .partners .pn{font-size:11.5px}
+  .social a{flex:1 1 calc(50% - 10px);justify-content:center}
+  .pband{min-height:210px}
+  .pband h2{font-size:34px}
+  .vid{height:min(480px,64svh)}
+  .parea{font-size:24px}
+}

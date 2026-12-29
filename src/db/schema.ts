@@ -106,8 +106,27 @@ export const blockedDays = sqliteTable(
     id: integer("id").primaryKey({ autoIncrement: true }),
     unitId: integer("unit_id").notNull().references(() => units.id, { onDelete: "cascade" }),
     day: text("day").notNull(),
+    // "" = closed by the host; "cal:<id>" = taken on Booking or Airbnb, copied from that calendar link.
+    source: text("source").notNull().default(""),
   },
   (t) => [uniqueIndex("blocked_unit_day_idx").on(t.unitId, t.day)],
+);
+
+/**
+ * The calendar of a room on Booking or Airbnb. Every ~20 minutes the site reads it and closes the nights taken there;
+ * the other way, Booking and Airbnb read the site's own calendar of that room (see lib/ical.ts).
+ */
+export const calendarLinks = sqliteTable(
+  "calendar_links",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    unitId: integer("unit_id").notNull().references(() => units.id, { onDelete: "cascade" }),
+    site: text("site", { enum: ["booking", "airbnb"] }).notNull(),
+    url: text("url").notNull(),
+    lastOk: text("last_ok").notNull().default(""),
+    error: text("error").notNull().default(""),
+  },
+  (t) => [uniqueIndex("calendar_unit_site_idx").on(t.unitId, t.site)],
 );
 
 export const settings = sqliteTable("settings", {

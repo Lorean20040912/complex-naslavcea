@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { fill, getDict, hasLocale, type Dict, type Locale } from "@/lib/i18n";
-import { CONTACT, HOUSES, PARTNERS, PLACES, REVIEWS, SERVICES } from "@/lib/content";
+import { CONTACT, HOUSES, PARTNERS, REVIEWS, SERVICES } from "@/lib/content";
+import { FEATURED, PLACES } from "@/lib/places";
 import { Header } from "@/components/Header";
 import { BookingDialog } from "@/components/BookingDialog";
 import { SearchBar } from "@/components/SearchBar";
@@ -9,7 +10,8 @@ import { Gallery } from "@/components/Gallery";
 import { Reviews } from "@/components/Reviews";
 import { Ico } from "@/components/Ico";
 import { HeroSlides } from "@/components/HeroSlides";
-import { Footer, Head, HouseCard, Img, MobileBar, ServiceCard, siteData } from "@/components/Site";
+import { Band, Footer, Head, HouseCard, Img, MobileBar, PlaceCard, ServiceCard, siteData } from "@/components/Site";
+import { Effects } from "@/components/Effects";
 
 const PLACE = encodeURIComponent("Naslavcea, Ocnița, Moldova");
 const MAPS = `https://www.google.com/maps/search/?api=1&query=${PLACE}`;
@@ -55,6 +57,11 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             </a>
           </div>
         </div>
+        <a className="down" href="#despre" aria-label={d.hero.more}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </a>
       </section>
       <div id="cauta">
         <Suspense fallback={<div className="search" style={{ minHeight: 84 }} />}>
@@ -65,7 +72,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <section className="band" id="despre">
         <div className="wrap">
           <Head title={d.about.title} lead={d.about.lead} />
-          <div className="feats">
+          <div className="feats swipe">
             {d.about.items.map((f) => (
               <div key={f.b}>
                 <b>{f.b}</b>
@@ -94,10 +101,10 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         </div>
       </section>
 
-      <section className="band" id="servicii">
-        <div className="wrap">
-          <Head title={d.services.title} lead={d.services.lead} />
-          <div className="sgrid">
+      <section id="servicii">
+        <Band img="/img/s-foisor-2.webp" title={d.services.title} lead={d.services.lead} />
+        <div className="wrap band">
+          <div className="sgrid swipe">
             {SERVICES.map((s) => (
               <ServiceCard key={s.slug} s={s} lang={lang} d={d} />
             ))}
@@ -105,20 +112,19 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         </div>
       </section>
 
-      <section className="band places" id="locuri">
-        <div className="wrap">
-          <Head title={d.places.title} lead={d.places.lead} />
-          <div className="pgrid">
-            {PLACES.map((p) => (
-              <article key={p.title.ro} className={p.img ? "pl img" : "pl"}>
-                {p.img && <Img src={p.img.src} alt={p.img.alt[lang]} sizes="(max-width: 700px) 92vw, 33vw" />}
-                <div>
-                  <h3>{p.title[lang]}</h3>
-                  <p>{p.text[lang]}</p>
-                </div>
-              </article>
+      <section className="places" id="locuri">
+        <Band img="/img/prez-nistru-2.webp" title={d.places.title} lead={d.places.lead} />
+        <div className="wrap band">
+          <div className="pgrid swipe">
+            {FEATURED.map((slug) => PLACES.find((p) => p.slug === slug)!).map((p) => (
+              <PlaceCard key={p.slug} p={p} lang={lang} d={d} />
             ))}
           </div>
+          <p className="center">
+            <a className="obtn-line" href={`/${lang}/locuri`}>
+              {fill(d.places.all, { n: PLACES.length })}
+            </a>
+          </p>
           <p className="routebox">
             {d.places.route}
             <br />
@@ -250,6 +256,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       </section>
 
       <Footer lang={lang} d={d} />
+      <Effects upLabel={d.misc.up} />
       <MobileBar d={d} lang={lang} />
       <Suspense fallback={null}>
         <Dialog lang={lang} d={d} />
@@ -260,7 +267,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
 function Houses({ lang, d }: { lang: Locale; d: Dict }) {
   return (
-    <div className="hgrid">
+    <div className="hgrid swipe">
       {HOUSES.map((h) => (
         <HouseCard key={h.slug} h={h} lang={lang} d={d} />
       ))}
@@ -271,7 +278,7 @@ function Houses({ lang, d }: { lang: Locale; d: Dict }) {
 async function HousesWithPrices({ lang, d }: { lang: Locale; d: Dict }) {
   const data = await siteData();
   return (
-    <div className="hgrid">
+    <div className="hgrid swipe">
       {HOUSES.map((h) => (
         <HouseCard key={h.slug} h={h} lang={lang} d={d} units={data.units} />
       ))}

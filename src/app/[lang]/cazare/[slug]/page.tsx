@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getDict, hasLocale, locales, type Dict, type Locale } from "@/lib/i18n";
 import { HOUSES, SERVICES, houseBySlug, type House } from "@/lib/content";
 import { Header } from "@/components/Header";
+import { Effects } from "@/components/Effects";
 import { BookingDialog } from "@/components/BookingDialog";
 import { BookButton } from "@/components/BookButton";
 import { Gallery } from "@/components/Gallery";
@@ -113,6 +114,7 @@ export default async function HousePage({ params }: PageProps<"/[lang]/cazare/[s
       </section>
 
       <Footer lang={lang} d={d} />
+      <Effects upLabel={d.misc.up} />
       <MobileBar d={d} lang={lang} property={h.slug} />
     </>
   );

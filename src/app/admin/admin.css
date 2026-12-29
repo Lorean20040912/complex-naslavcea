@@ -113,3 +113,26 @@
 .tip summary{font-weight:800;cursor:pointer}
 .tip p{margin:10px 0 0}
 .pick button[aria-pressed=true]{background:#1d6b40;border-color:#1d6b40}
+/* Booking și Airbnb */
+.calhouse{margin:10px 0 14px}
+.calh{margin:0 0 6px;font-weight:800;color:var(--mute);font-size:16px}
+.calrooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.calrooms button{display:grid;gap:2px;text-align:left;padding:12px 14px;border:2px solid var(--line);border-radius:16px;background:var(--card);cursor:pointer}
+.calrooms button b{font-size:18px}.calrooms button span{font-size:15px;color:var(--mute)}
+.calrooms button.on{border-color:#1d6b40;box-shadow:0 0 0 3px rgba(29,107,64,.18)}
+.calcards{scroll-margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin:22px 0}
+.calcard{border:2px solid var(--line);border-radius:20px;background:var(--card);padding:18px 20px}
+.calcard.c-ok{border-color:#1d6b40}.calcard.c-err{border-color:#b7791f}
+.calcard header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.calcard h3{margin:0;font:700 28px/1.1 var(--serif)}
+.calcard .pill{font-weight:800;font-size:16px;padding:6px 12px;border-radius:99px;background:var(--bg2)}
+.calcard ol{margin:14px 0 0;padding-left:24px;display:grid;gap:16px}
+.calcard li{font-size:18px}.calcard li b{display:block}
+.calcard .hint{display:block;color:var(--mute);font-size:15.5px;margin:4px 0 8px;line-height:1.45}
+.calcard .row{display:flex;gap:8px;flex-wrap:wrap}
+.calcard input{flex:1 1 220px;min-width:0;min-height:56px;border:2px solid var(--line);border-radius:14px;padding:0 14px;font-size:16px;background:var(--bg)}
+.calcard .row .big{flex:none}
+.calstate{margin:16px 0 0;padding:12px 14px;border-radius:14px;font-size:17px;background:#e8f3ec}
+.calstate.c-err{background:#fdf1dc}
+.calremove{margin-top:12px;background:none;border:0;color:var(--red);text-decoration:underline;font-size:16px;cursor:pointer;padding:6px 0}
+.calfor{grid-column:1/-1;margin:0!important}

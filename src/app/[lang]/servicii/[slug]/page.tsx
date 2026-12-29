@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { fill, getDict, hasLocale, locales, type Dict, type Locale } from "@/lib/i18n";
 import { CONTACT, SERVICES, houseBySlug, serviceBySlug, type Service } from "@/lib/content";
 import { Header } from "@/components/Header";
+import { Effects } from "@/components/Effects";
 import { BookingDialog } from "@/components/BookingDialog";
 import { Gallery } from "@/components/Gallery";
 import { Footer, Head, Img, MobileBar, RoomCard, ServiceCard, siteData } from "@/components/Site";
@@ -122,6 +123,7 @@ export default async function ServicePage({ params }: PageProps<"/[lang]/servici
       </section>
 
       <Footer lang={lang} d={d} />
+      <Effects upLabel={d.misc.up} />
       <MobileBar d={d} lang={lang} book={Boolean(s.unit)} />
     </>
   );

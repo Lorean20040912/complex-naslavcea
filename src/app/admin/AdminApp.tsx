@@ -6,8 +6,9 @@ import { addDays, eachNight, nightsBetween, parseDay } from "@/lib/dates";
 import { changePassword, logoutAction, markSeen, runOp, sync, type Patch } from "./actions";
 import type { Revs } from "@/lib/rev";
 import { houseName, shortName } from "@/lib/units";
+import { Calendars } from "./Calendars";
 
-type View = "home" | "rez" | "cal" | "pret" | "poze" | "setari" | "ajutor";
+type View = "home" | "rez" | "cal" | "pret" | "poze" | "setari" | "ajutor" | "leg";
 
 const MON = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"];
 const lei = (n: number) => `${Math.round(n).toLocaleString("ro-RO")} lei`;
@@ -347,6 +348,9 @@ export function AdminApp({ initial, revs, who }: { initial: AdminData; revs: Rev
           </button>
         </div>
         <div className="acts">
+          <button className="big" onClick={() => go("leg")}>
+            🌐 Booking și Airbnb
+          </button>
           <button className="big" onClick={() => go("setari")}>
             ⚙️ Date de plată și setări
           </button>
@@ -387,6 +391,7 @@ export function AdminApp({ initial, revs, who }: { initial: AdminData; revs: Rev
     const taken = new Map<string, number>();
     for (const b of holdingHere) for (const d of eachNight(b.checkIn, b.checkOut)) taken.set(d, (taken.get(d) ?? 0) + b.quantity);
     const blocked = new Set(data.blocked.filter((b) => b.unitId === unit.id).map((b) => b.day));
+    const ext = new Set(data.blocked.filter((b) => b.unitId === unit.id && b.ext).map((b) => b.day));
     const isFull = (d: string) => (taken.get(d) ?? 0) >= unit.stock;
     const whoOn = (d: string) => holdingHere.filter((b) => b.checkIn <= d && d < b.checkOut);
 
@@ -419,6 +424,7 @@ export function AdminApp({ initial, revs, who }: { initial: AdminData; revs: Rev
       const t = taken.get(day) ?? 0;
       const full = t >= unit.stock;
       const blk = blocked.has(day);
+      const fromExt = ext.has(day);
       const past = day < data.today;
       const state = blk ? "blk" : full ? "bk" : t ? "part" : "free";
       cells.push(
@@ -427,12 +433,12 @@ export function AdminApp({ initial, revs, who }: { initial: AdminData; revs: Rev
           className={`d ${state} ${inRange(day) ? "sel" : ""} ${day === data.today ? "today" : ""}`}
           disabled={past || working}
           aria-pressed={inRange(day)}
-          aria-label={`${n} ${MON[first.getUTCMonth()]}${blk ? ", închis de dumneavoastră" : full ? ", rezervat de client" : t ? `, ${t} din ${unit.stock} ocupate` : ", liber"}`}
+          aria-label={`${n} ${MON[first.getUTCMonth()]}${fromExt ? ", rezervat pe Booking sau Airbnb" : blk ? ", închis de dumneavoastră" : full ? ", rezervat de client" : t ? `, ${t} din ${unit.stock} ocupate` : ", liber"}`}
           onClick={() => tap(day)}
         >
           <span className="num">{n}</span>
           <span className="st" aria-hidden="true">
-            {blk ? "🔒" : full ? "👤" : t ? `${t}/${unit.stock}` : ""}
+            {fromExt ? "🌐" : blk ? "🔒" : full ? "👤" : t ? `${t}/${unit.stock}` : ""}
           </span>
         </button>,
       );
@@ -458,6 +464,11 @@ export function AdminApp({ initial, revs, who }: { initial: AdminData; revs: Rev
           <span>
             <i className="lg bk">👤</i> Vine un client
           </span>
+          {ext.size > 0 && (
+            <span>
+              <i className="lg blk">🌐</i> Rezervat pe Booking sau Airbnb
+            </span>
+          )}
         </div>
 
         <p className="howto">
@@ -696,6 +707,8 @@ export function AdminApp({ initial, revs, who }: { initial: AdminData; revs: Rev
 
   if (view === "setari") body = <Settings data={data} back={back} working={working} save={(values) => change([{ t: "settings", values } as Op], "Setările au fost salvate.")} say={say} />;
 
+  if (view === "leg") body = <Calendars back={back} say={say} />;
+
   if (view === "ajutor")
     body = (
       <>
@@ -723,6 +736,11 @@ export function AdminApp({ initial, revs, who }: { initial: AdminData; revs: Rev
             <li>Apăsați pe zilele cu lăcățel 🔒, la fel: prima și ultima.</li>
             <li>Apăsați butonul verde „🔓 Deschide”.</li>
           </ol>
+          <h3>Booking și Airbnb</h3>
+          <p>
+            Zilele cu 🌐 din calendar sunt rezervate pe Booking sau Airbnb. Ele se închid și se deschid singure, nu trebuie să faceți
+            nimic. Ca să legați o cameră nouă, apăsați „🌐 Booking și Airbnb” pe prima pagină.
+          </p>
           <h3>Ați greșit ceva</h3>
           <p>Apăsați „Anulează ultima schimbare”, jos pe ecran.</p>
           <h3>Emailurile către clienți</h3>

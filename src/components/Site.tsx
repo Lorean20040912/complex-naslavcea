@@ -5,6 +5,7 @@ import { lei, type Dict, type Locale } from "@/lib/i18n";
 import { getSiteData, type PublicUnit } from "@/lib/data";
 import { srcSet } from "@/lib/img";
 import { CONTACT, type House, type Service } from "@/lib/content";
+import type { Place } from "@/lib/places";
 import { maxPeople, perWord, shortName } from "@/lib/units";
 import { BookButton } from "./BookButton";
 import { Slides } from "./Slides";
@@ -22,6 +23,42 @@ export function Head({ title, lead, kicker }: { title: string; lead?: string; ki
       <h2>{title}</h2>
       {lead && <p className="lead">{lead}</p>}
     </div>
+  );
+}
+
+/** A wide photo band with the title on it; the photo stays still while the page scrolls (as on complexcostesti.md). */
+export function Band({ img, title, lead, id }: { img: string; title: string; lead?: string; id?: string }) {
+  return (
+    <div className="pband" id={id} style={{ backgroundImage: `url(${img})` }}>
+      <div>
+        <h2>{title}</h2>
+        {lead && <p>{lead}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** A place to visit: photo (with its author, as the free licence asks) or a quiet card while there is no photo. */
+export function PlaceCard({ p, lang, d }: { p: Place; lang: Locale; d: Dict }) {
+  return (
+    <article className={p.img ? "pl img" : "pl"} id={p.slug}>
+      {p.img ? (
+        <figure>
+          <Img src={p.img.src} alt={p.img.alt[lang]} sizes="(max-width: 700px) 92vw, 33vw" />
+          {p.img.credit && (
+            <figcaption>
+              <a href={p.img.credit.url} target="_blank" rel="noopener">
+                {d.places.photo}: {p.img.credit.by} · {p.img.credit.lic}
+              </a>
+            </figcaption>
+          )}
+        </figure>
+      ) : null}
+      <div>
+        <h3>{p.title[lang]}</h3>
+        <p>{p.text[lang]}</p>
+      </div>
+    </article>
   );
 }
 

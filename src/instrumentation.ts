@@ -5,5 +5,7 @@ export async function register() {
     await setupDatabase();
     const { startMailer } = await import("./lib/mail");
     startMailer();
+    const { startCalendars } = await import("./lib/ical");
+    startCalendars();
   }
 }

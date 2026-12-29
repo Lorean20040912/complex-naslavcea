@@ -354,43 +354,6 @@ export const SERVICES: Service[] = [
   },
 ];
 
-export type Place = { title: T; text: T; img?: Pic };
-
-/** Ruta turistică „Din Inima Nordului”, as listed in the article. */
-export const PLACES: Place[] = [
-  {
-    title: t("Panorama „Inima Nistrului”", "Панорама «Сердце Днестра»", "The „Heart of the Dniester” viewpoint"),
-    text: t("Insula în formă de inimă din meandrul Nistrului, văzută de pe deal.", "Остров в форме сердца в излучине Днестра, вид с холма.", "The heart-shaped island in the bend of the Dniester, seen from the hill."),
-    img: pic("inima", "Meandrul Nistrului și insula în formă de inimă", "Излучина Днестра и остров в форме сердца", "The bend of the Dniester and the heart-shaped island"),
-  },
-  {
-    title: t("Canionul Naslavcei", "Каньон Наславчи", "The Naslavcea Canyon"),
-    text: t("Pereți de stâncă și poteci pe malul Nistrului, chiar lângă sat.", "Скалы и тропы на берегу Днестра, совсем рядом с селом.", "Rock walls and trails on the Dniester bank, right by the village."),
-    img: pic("prez-nistru-2", "Nistrul între dealuri împădurite", "Днестр между лесистыми холмами", "The Dniester between wooded hills"),
-  },
-  {
-    title: t("Rezervația „La 33 de Vaduri”", "Заповедник «У 33 бродов»", "„La 33 de Vaduri” nature reserve"),
-    text: t("Arie naturală protejată pe malul Nistrului.", "Охраняемая природная территория на берегу Днестра.", "A protected natural area on the Dniester."),
-    img: pic("prez-nistru", "Nistrul văzut de sus, printre păduri", "Днестр сверху, среди лесов", "The Dniester from above, among forests"),
-  },
-  {
-    title: t("Mereșeuca și Lipnic", "Мерешеука и Липник", "Mereșeuca and Lipnic"),
-    text: t("Vestigii istorice din satele vecine.", "Исторические памятники соседних сёл.", "Historic sites in the neighbouring villages."),
-  },
-  {
-    title: t("Otaci", "Атаки", "Otaci"),
-    text: t("Patrimoniul multicultural al orașului și Panorama din Otaci.", "Многокультурное наследие города и панорама Атак.", "The town's multicultural heritage and the Otaci viewpoint."),
-  },
-  {
-    title: t("Casa-Muzeu „Constantin Stamati”", "Дом-музей «Константин Стамати»", "„Constantin Stamati” House Museum"),
-    text: t("Casa-muzeu a scriitorului Constantin Stamati.", "Дом-музей писателя Константина Стамати.", "The house museum of the writer Constantin Stamati."),
-  },
-  {
-    title: t("Mănăstirea Călărășeuca", "Монастырь Кэлэрэшеука", "Călărășeuca Monastery"),
-    text: t("Mănăstire pe valea Nistrului.", "Монастырь в долине Днестра.", "A monastery in the Dniester valley."),
-  },
-];
-
 export type Review = { who: string; role?: T; text: T };
 
 /** Recommendations, as the client gave them in the concept. Translations are marked as such on the page. */
