@@ -30,7 +30,7 @@ const HERO = [
 /** A mix from all four guesthouses and the services, for the gallery band. */
 const GALLERY = [
   HOUSES[0].photos[0], HOUSES[2].photos[0], SERVICES[3].photos[1], HOUSES[0].photos[3], HOUSES[2].photos[3], SERVICES[0].photos[6],
-  HOUSES[2].photos[5], HOUSES[0].photos[10], SERVICES[5].photos[1], HOUSES[1].photos[2], SERVICES[2].photos[0], HOUSES[2].photos[11],
+  HOUSES[2].photos[5], HOUSES[0].photos[10], SERVICES[4].photos[1], HOUSES[1].photos[2], SERVICES[2].photos[0], HOUSES[2].photos[11],
   SERVICES[0].photos[3], HOUSES[0].photos[1], SERVICES[2].photos[4], HOUSES[2].photos[6],
 ];
 
