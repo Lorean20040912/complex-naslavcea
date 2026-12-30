@@ -189,6 +189,11 @@ export const PLACES: Place[] = [
       "Старинная каменная церковь села — памятник архитектуры.",
       "The village's old stone church, a listed architectural monument.",
     ),
+    img: {
+      src: P("biserica-lipnic"),
+      alt: t("Biserica de piatră „Sf. Arhanghel Mihail” din Lipnic", "Каменная церковь Св. Архангела Михаила в Липнике", "The stone church of St Michael in Lipnic"),
+      credit: C("Agenția de Inspectare și Restaurare a Monumentelor", "CC BY-SA 4.0", "AIRM_-_Lipnic,_Ocnița_-_aprilie_2011_-_416110755080350.jpg"),
+    },
   },
   {
     slug: "casa-muzeu-stamati",
@@ -229,6 +234,11 @@ export const PLACES: Place[] = [
       "Старинная деревянная церковь Святого Николая, одна из немногих сохранившихся на севере Молдовы.",
       "The old wooden church of St Nicholas, one of the few of its kind left in northern Moldova.",
     ),
+    img: {
+      src: P("biserica-sauca"),
+      alt: t("Biserica de lemn „Sf. Nicolae” din Sauca, vopsită în albastru", "Деревянная церковь Св. Николая в Сауке, окрашенная в синий", "The blue wooden church of St Nicholas in Sauca"),
+      credit: C("Agenția de Inspectare și Restaurare a Monumentelor", "CC BY-SA 4.0", "AIRM_-_Biserica_de_lemn_Sfântul_Nicolae_din_Sauca,_Ocnița_-_2010_-_382404721784287.jpg"),
+    },
   },
   {
     slug: "stalpul-leahului",

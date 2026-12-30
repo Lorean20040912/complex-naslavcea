@@ -5,7 +5,7 @@ import { CONTACT } from "@/lib/content";
 import { AREAS, PLACES } from "@/lib/places";
 import { Header } from "@/components/Header";
 import { Effects } from "@/components/Effects";
-import { Footer, Img, MobileBar, PlaceCard } from "@/components/Site";
+import { Footer, Img, PlaceCard } from "@/components/Site";
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
@@ -76,7 +76,6 @@ export default async function PlacesPage({ params }: PageProps<"/[lang]/locuri">
 
       <Footer lang={lang} d={d} />
       <Effects upLabel={d.misc.up} />
-      <MobileBar d={d} lang={lang} book={false} />
     </>
   );
 }

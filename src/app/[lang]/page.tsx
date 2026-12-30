@@ -10,7 +10,7 @@ import { Gallery } from "@/components/Gallery";
 import { Reviews } from "@/components/Reviews";
 import { Ico } from "@/components/Ico";
 import { HeroSlides } from "@/components/HeroSlides";
-import { Band, Footer, Head, HouseCard, Img, MobileBar, PlaceCard, ServiceCard, siteData } from "@/components/Site";
+import { Band, Footer, Head, HouseCard, Img, PlaceCard, ServiceCard, siteData } from "@/components/Site";
 import { Effects } from "@/components/Effects";
 
 const PLACE = encodeURIComponent("Naslavcea, Ocnița, Moldova");
@@ -45,17 +45,16 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <section className="hero" id="top">
         <HeroSlides slides={HERO.map(([k, alt]) => ({ src: `/img/${k}.webp`, alt: alt[lang] }))} dotLabel={d.hero.dot} />
         <div className="in">
-          <span className="kick light">{d.hero.kicker}</span>
-          <h1>{d.hero.title}</h1>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="hlogo" src="/logo-mark-white.png" width="240" height="117" alt="" />
+          <h1>
+            <small>{d.hero.kicker}</small>
+            {d.hero.title}
+          </h1>
           <p>{d.hero.text}</p>
-          <div className="hbtns">
-            <a className="btn" href="#cauta">
-              {d.hero.cta}
-            </a>
-            <a className="btn ghost light" href="#cazare">
-              {d.hero.more}
-            </a>
-          </div>
+          <a className="btn line light" href="#cauta">
+            {d.hero.cta}
+          </a>
         </div>
         <a className="down" href="#despre" aria-label={d.hero.more}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -63,16 +62,19 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           </svg>
         </a>
       </section>
-      <div id="cauta">
-        <Suspense fallback={<div className="search" style={{ minHeight: 84 }} />}>
-          <Search lang={lang} d={d} />
-        </Suspense>
-      </div>
+      <section className="band booksec" id="cauta">
+        <div className="wrap">
+          <Head title={d.search.title} lead={d.search.lead} />
+          <Suspense fallback={<div className="search" style={{ minHeight: 84 }} />}>
+            <Search lang={lang} d={d} />
+          </Suspense>
+        </div>
+      </section>
 
       <section className="band" id="despre">
         <div className="wrap">
           <Head title={d.about.title} lead={d.about.lead} />
-          <div className="feats swipe">
+          <div className="feats">
             {d.about.items.map((f) => (
               <div key={f.b}>
                 <b>{f.b}</b>
@@ -92,7 +94,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         </div>
       </section>
 
-      <section className="band tint" id="cazare">
+      <section className="band" id="cazare">
         <div className="wrap">
           <Head title={d.houses.title} lead={d.houses.lead} />
           <Suspense fallback={<Houses lang={lang} d={d} />}>
@@ -104,7 +106,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <section id="servicii">
         <Band img="/img/s-foisor-2.webp" title={d.services.title} lead={d.services.lead} />
         <div className="wrap band">
-          <div className="sgrid swipe">
+          <div className="sgrid">
             {SERVICES.map((s) => (
               <ServiceCard key={s.slug} s={s} lang={lang} d={d} />
             ))}
@@ -115,7 +117,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <section className="places" id="locuri">
         <Band img="/img/prez-nistru-2.webp" title={d.places.title} lead={d.places.lead} />
         <div className="wrap band">
-          <div className="pgrid swipe">
+          <div className="pgrid">
             {FEATURED.map((slug) => PLACES.find((p) => p.slug === slug)!).map((p) => (
               <PlaceCard key={p.slug} p={p} lang={lang} d={d} />
             ))}
@@ -135,11 +137,12 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
       <section className="band" id="galerie">
         <div className="wrap">
-          <Gallery title={d.gallery.title} items={GALLERY.map((p) => ({ src: p.src, alt: p.alt[lang] }))} labels={d.gallery} />
+          <Head title={d.gallery.title} />
+          <Gallery items={GALLERY.map((p) => ({ src: p.src, alt: p.alt[lang] }))} labels={d.gallery} />
         </div>
       </section>
 
-      <section className="band tint" id="diverse">
+      <section className="band" id="diverse">
         <div className="wrap">
           <Head title={d.misc.title} />
           <h3 className="subh">{d.misc.reviews}</h3>
@@ -191,19 +194,24 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
               <h3 className="subh">{d.misc.follow}</h3>
               <div className="social">
                 <a href={CONTACT.facebook} target="_blank" rel="noopener">
-                  <Ico name="fb" /> Facebook
+                  <Ico name="fb" />
+                  <span>Facebook</span>
                 </a>
                 <a href={CONTACT.instagram} target="_blank" rel="noopener">
-                  <Ico name="ig" /> Instagram
+                  <Ico name="ig" />
+                  <span>Instagram</span>
                 </a>
                 <a href={`https://wa.me/${CONTACT.phone.slice(1)}`} target="_blank" rel="noopener">
-                  <Ico name="wa" /> WhatsApp
+                  <Ico name="wa" />
+                  <span>WhatsApp</span>
                 </a>
                 <a href={`viber://chat?number=%2B${CONTACT.phone.slice(1)}`}>
-                  <Ico name="vb" /> Viber
+                  <Ico name="vb" />
+                  <span>Viber</span>
                 </a>
                 <a href={CONTACT.moldovaTravel} target="_blank" rel="noopener">
-                  <Ico name="mt" /> {d.misc.moldovaTravel}
+                  <Ico name="mt" />
+                  <span>{d.misc.moldovaTravel}</span>
                 </a>
               </div>
             </div>
@@ -211,53 +219,60 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         </div>
       </section>
 
-      <section className="band contact" id="contact">
-        <div className="wrap">
-          <Head title={d.contact.title} />
-          <div className="grid">
-            <div className="c">
-              <b>{d.contact.host}</b>
-              <span>{CONTACT.host}</span>
-              <a href={`tel:${CONTACT.phone}`}>{CONTACT.phoneText}</a>
-            </div>
-            <div className="c">
-              <b>{d.contact.email}</b>
-              {CONTACT.emails.map((e) => (
-                <a key={e} href={`mailto:${e}`}>
-                  {e}
-                </a>
-              ))}
-            </div>
-            <div className="c">
-              <b>{d.contact.address}</b>
-              <span style={{ whiteSpace: "pre-line" }}>{d.contact.addressText}</span>
-              <a href={MAPS} target="_blank" rel="noopener">
-                {d.contact.maps}
+      <section className="contact" id="contact">
+        <div className="cband">
+          <h2>{d.contact.title}</h2>
+          <p className="chost">
+            {d.contact.host}: {CONTACT.host}
+          </p>
+          <a className="cphone" href={`tel:${CONTACT.phone}`}>
+            {CONTACT.phoneText}
+          </a>
+          <div className="cmails">
+            {CONTACT.emails.map((e) => (
+              <a key={e} href={`mailto:${e}`}>
+                {e}
               </a>
-            </div>
+            ))}
           </div>
-          <div className="map" id="harta">
-            <iframe
-              title={d.contact.mapTitle}
-              src={`https://maps.google.com/maps?q=${PLACE}&z=12&hl=${lang}&output=embed`}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-            <div className="mapbar">
-              <span>
-                <b>Naslavcea</b> · {d.contact.mapNote}
-              </span>
-              <a className="btn" href={ROUTE} target="_blank" rel="noopener">
-                {d.contact.route}
-              </a>
-            </div>
+          <hr />
+          <p className="caddr">{d.contact.addressText.replace("\n", ", ")}</p>
+          <p className="cnote">{d.contact.mapNote}</p>
+          <div className="cicons">
+            <a href={CONTACT.facebook} target="_blank" rel="noopener" aria-label="Facebook">
+              <Ico name="fb" />
+            </a>
+            <a href={CONTACT.instagram} target="_blank" rel="noopener" aria-label="Instagram">
+              <Ico name="ig" />
+            </a>
+            <a href={`https://wa.me/${CONTACT.phone.slice(1)}`} target="_blank" rel="noopener" aria-label="WhatsApp">
+              <Ico name="wa" />
+            </a>
+            <a href={`viber://chat?number=%2B${CONTACT.phone.slice(1)}`} aria-label="Viber">
+              <Ico name="vb" />
+            </a>
           </div>
+          <div className="cbtns">
+            <a className="btn line" href={ROUTE} target="_blank" rel="noopener">
+              {d.contact.route}
+            </a>
+            <a className="btn line" href={MAPS} target="_blank" rel="noopener">
+              {d.contact.maps}
+            </a>
+          </div>
+        </div>
+        <div className="map" id="harta">
+          <iframe
+            title={d.contact.mapTitle}
+            src={`https://maps.google.com/maps?q=${PLACE}&z=12&hl=${lang}&output=embed`}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+          />
         </div>
       </section>
 
       <Footer lang={lang} d={d} />
       <Effects upLabel={d.misc.up} />
-      <MobileBar d={d} lang={lang} />
       <Suspense fallback={null}>
         <Dialog lang={lang} d={d} />
       </Suspense>
@@ -267,7 +282,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
 function Houses({ lang, d }: { lang: Locale; d: Dict }) {
   return (
-    <div className="hgrid swipe">
+    <div className="hgrid">
       {HOUSES.map((h) => (
         <HouseCard key={h.slug} h={h} lang={lang} d={d} />
       ))}
@@ -278,7 +293,7 @@ function Houses({ lang, d }: { lang: Locale; d: Dict }) {
 async function HousesWithPrices({ lang, d }: { lang: Locale; d: Dict }) {
   const data = await siteData();
   return (
-    <div className="hgrid swipe">
+    <div className="hgrid">
       {HOUSES.map((h) => (
         <HouseCard key={h.slug} h={h} lang={lang} d={d} units={data.units} />
       ))}

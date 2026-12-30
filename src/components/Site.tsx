@@ -1,4 +1,5 @@
 /** Pieces shared by the public pages: section titles, cards, the footer and the phone bar. */
+import Link from "next/link";
 import { cache } from "react";
 import { connection } from "next/server";
 import { lei, type Dict, type Locale } from "@/lib/i18n";
@@ -95,7 +96,7 @@ export function HouseCard({ h, lang, d, units }: { h: House; lang: Locale; d: Di
           </span>
         )}
         {price && <span className="from">{price}</span>}
-        <span className="more">{d.houses.see} →</span>
+        <span className="obtn-line">{d.houses.see}</span>
       </div>
     </a>
   );
@@ -149,61 +150,33 @@ export function RoomCard({ u, lang, d }: { u: PublicUnit; lang: Locale; d: Dict 
 
 export function Footer({ lang, d }: { lang: Locale; d: Dict }) {
   return (
-    <footer className="band">
-      <div className="wrap fgrid">
-        <div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="flogo" src="/logo.png" width="900" height="561" alt={d.brand} loading="lazy" />
-        </div>
-        <div>
-          <b>{d.contact.title}</b>
-          <a href={`tel:${CONTACT.phone}`}>{CONTACT.phoneText}</a>
-          {CONTACT.emails.map((e) => (
-            <a key={e} href={`mailto:${e}`}>
-              {e}
-            </a>
-          ))}
-          <span style={{ whiteSpace: "pre-line" }}>{d.contact.addressText}</span>
-          <a href={CONTACT.facebook} target="_blank" rel="noopener">
-            Facebook
-          </a>
-          <a href={CONTACT.instagram} target="_blank" rel="noopener">
-            Instagram
-          </a>
-        </div>
-        <div>
-          <b>{d.brand}</b>
+    <footer>
+      <div className="wrap">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="flogo" src="/logo-white.png" width="900" height="561" alt={d.brand} loading="lazy" />
+        <nav className="flinks">
           <a href={`/${lang}#cazare`}>{d.nav.houses}</a>
           <a href={`/${lang}#servicii`}>{d.nav.services}</a>
-          <a href={`/${lang}/rezervari`}>👤 {d.nav.myTrips}</a>
+          <a href={`/${lang}/locuri`}>{d.nav.places}</a>
+          <a href={`/${lang}#contact`}>{d.nav.contact}</a>
+          <a href={`/${lang}/rezervari`}>{d.nav.myTrips}</a>
           <a href={`/${lang}/confidentialitate`}>{d.nav.privacy}</a>
-        </div>
-      </div>
-      <div className="wrap fbot">
-        <span>
+        </nav>
+        <p className="fcontact">
+          <a href={`tel:${CONTACT.phone}`}>{CONTACT.phoneText}</a>
+          <span aria-hidden="true"> · </span>
+          <a href={`mailto:${CONTACT.emails[0]}`}>{CONTACT.emails[0]}</a>
+        </p>
+        <p className="fbot">
           © {d.brand} · {d.footer.rights}
-        </span>
-        <span>{d.footer.support}</span>
+          <br />
+          {d.footer.support}
+          <br />
+          <Link href="/admin" prefetch={false}>
+            {d.nav.admin}
+          </Link>
+        </p>
       </div>
     </footer>
-  );
-}
-
-export function MobileBar({ d, book = true, lang, property }: { d: Dict; book?: boolean; lang: Locale; property?: string }) {
-  return (
-    <div className="mbar">
-      <a className="btn ghost" href={`tel:${CONTACT.phone}`}>
-        {d.hero.call}
-      </a>
-      {book ? (
-        <BookButton className="btn" property={property}>
-          {d.nav.book}
-        </BookButton>
-      ) : (
-        <a className="btn" href={`/${lang}#cauta`}>
-          {d.nav.book}
-        </a>
-      )}
-    </div>
   );
 }

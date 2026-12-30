@@ -5,8 +5,8 @@ import { getDict, hasLocale, locales } from "@/lib/i18n";
 import "../globals.css";
 
 // A classic serif like the one in the logo; it has Cyrillic, so the Russian headings keep the same look.
-const serif = Cormorant_Garamond({ subsets: ["latin", "latin-ext", "cyrillic"], weight: ["500", "600", "700"], variable: "--font-serif" });
-const sans = Nunito_Sans({ subsets: ["latin", "latin-ext", "cyrillic"], weight: ["400", "600", "800"], variable: "--font-sans" });
+const serif = Cormorant_Garamond({ subsets: ["latin", "latin-ext", "cyrillic"], weight: ["400", "500", "600", "700"], variable: "--font-serif" });
+const sans = Nunito_Sans({ subsets: ["latin", "latin-ext", "cyrillic"], weight: ["300", "400", "600", "800"], variable: "--font-sans" });
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));

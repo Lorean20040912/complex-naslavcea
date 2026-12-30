@@ -22,7 +22,7 @@ export default async function TripsPage({ params, searchParams }: PageProps<"/[l
   const d = getDict(lang);
   return (
     <>
-      <Header lang={lang} d={d} home={false} />
+      <Header lang={lang} d={d} home={false} over={false} />
       <main className="trips">
         <h1>{d.trips.title}</h1>
         <p className="lead">{d.trips.intro}</p>

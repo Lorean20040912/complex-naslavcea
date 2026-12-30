@@ -8,7 +8,7 @@ import { Effects } from "@/components/Effects";
 import { BookingDialog } from "@/components/BookingDialog";
 import { BookButton } from "@/components/BookButton";
 import { Gallery } from "@/components/Gallery";
-import { Footer, Head, HouseCard, Img, MobileBar, RoomCard, ServiceCard, siteData } from "@/components/Site";
+import { Footer, Head, HouseCard, Img, RoomCard, ServiceCard, siteData } from "@/components/Site";
 
 export function generateStaticParams() {
   return locales.flatMap((lang) => HOUSES.map((h) => ({ lang, slug: h.slug })));
@@ -115,7 +115,6 @@ export default async function HousePage({ params }: PageProps<"/[lang]/cazare/[s
 
       <Footer lang={lang} d={d} />
       <Effects upLabel={d.misc.up} />
-      <MobileBar d={d} lang={lang} property={h.slug} />
     </>
   );
 }

@@ -17,7 +17,7 @@ export default async function Privacy({ params }: PageProps<"/[lang]/confidentia
   const p = d.privacy;
   return (
     <>
-      <Header lang={lang} d={d} home={false} />
+      <Header lang={lang} d={d} home={false} over={false} />
       <main className="trips legal">
         <h1>{p.title}</h1>
         <p className="lead">{p.updated}</p>

@@ -19,7 +19,7 @@ const en: Dict = {
     call: "Call",
     dot: "Photo {n}",
   },
-  search: { checkIn: "Arrival", checkOut: "Departure", guests: "Guests", unit: "Where to stay", any: "Any free room", submit: "Check availability" },
+  search: { title: "Book your stay", lead: "Pick your dates and number of guests. We will show the free rooms and the price right away.", checkIn: "Arrival", checkOut: "Departure", guests: "Guests", unit: "Where to stay", any: "Any free room", submit: "Check availability" },
   about: {
     title: "About us",
     lead: "Tucked among the hills of Naslavcea village, the „Naslavcea” Rural Tourist Complex invites you to discover the authentic charm of rural life, in a warm and welcoming atmosphere.",

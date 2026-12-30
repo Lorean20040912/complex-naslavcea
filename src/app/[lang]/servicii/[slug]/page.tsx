@@ -7,7 +7,7 @@ import { Header } from "@/components/Header";
 import { Effects } from "@/components/Effects";
 import { BookingDialog } from "@/components/BookingDialog";
 import { Gallery } from "@/components/Gallery";
-import { Footer, Head, Img, MobileBar, RoomCard, ServiceCard, siteData } from "@/components/Site";
+import { Footer, Head, Img, RoomCard, ServiceCard, siteData } from "@/components/Site";
 
 export function generateStaticParams() {
   return locales.flatMap((lang) => SERVICES.map((s) => ({ lang, slug: s.slug })));
@@ -124,7 +124,6 @@ export default async function ServicePage({ params }: PageProps<"/[lang]/servici
 
       <Footer lang={lang} d={d} />
       <Effects upLabel={d.misc.up} />
-      <MobileBar d={d} lang={lang} book={Boolean(s.unit)} />
     </>
   );
 }

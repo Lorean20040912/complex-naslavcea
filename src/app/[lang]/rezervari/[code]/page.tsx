@@ -32,7 +32,7 @@ async function Page({ params, searchParams }: Pick<PageProps<"/[lang]/rezervari/
   const d = getDict(lang);
   return (
     <>
-      <Header lang={lang} d={d} home={false} />
+      <Header lang={lang} d={d} home={false} over={false} />
       <main className="trips">
         <Body lang={lang} d={d} params={params} searchParams={searchParams} />
       </main>

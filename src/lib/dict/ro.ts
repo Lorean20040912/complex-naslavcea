@@ -17,7 +17,7 @@ const ro = {
     call: "Sună",
     dot: "Poza {n}",
   },
-  search: { checkIn: "Sosire", checkOut: "Plecare", guests: "Oaspeți", unit: "Unde stați", any: "Oricare cameră liberă", submit: "Verifică disponibilitatea" },
+  search: { title: "Rezervați", lead: "Alegeți zilele și numărul de oaspeți. Vă arătăm îndată camerele libere și prețul.", checkIn: "Sosire", checkOut: "Plecare", guests: "Oaspeți", unit: "Unde stați", any: "Oricare cameră liberă", submit: "Verifică disponibilitatea" },
   about: {
     title: "Despre noi",
     lead: "Ascuns între dealurile pitorești ale satului Naslavcea, Complexul Turistic Rural „Naslavcea” vă invită să descoperiți farmecul autentic al vieții rurale, într-o atmosferă caldă și primitoare.",
