@@ -83,9 +83,8 @@ export const HOUSES: House[] = [
     },
     photos: [
       pic("s-degust-3", "Beciul de la Nord: masa de degustare și scara cu covor", "Северный погреб: дегустационный стол и лестница с ковром", "The North Cellar: the tasting table and the carpeted stairs"),
-      pic("s-mica-1", "Sala „Casa Mică”, cu acoperiș de stuf și masă cu pâine și flori", "Зал «Каса Микэ» с камышовой крышей и столом с хлебом и цветами", "The „Casa Mică” hall, with a reed roof and a table with bread and flowers"),
+      pic("s-salina-2", "Camera salină, cu șezlonguri de lemn și perete de sare", "Соляная комната с деревянными шезлонгами и стеной из соли", "The salt room, with wooden loungers and a salt wall"),
       pic("s-mare-1", "Sala „Casa Mare”, cu ștergare și bănci de lemn", "Зал «Каса Маре» с рушниками и деревянными скамьями", "The „Casa Mare” hall, with embroidered towels and wooden benches"),
-      pic("s-mica-3", "Cuptorul de lut din sala „Casa Mică”", "Глиняная печь в зале «Каса Микэ»", "The clay oven in the „Casa Mică” hall"),
       pic("s-conf", "Sala de conferințe, cu scaune roșii", "Конференц-зал с красными стульями", "The conference room, with red chairs"),
       pic("p2-lavita", "Perne brodate pe o laviță vopsită", "Вышитые подушки на крашеной лавке", "Embroidered pillows on a painted bench"),
     ],
@@ -162,6 +161,8 @@ export type Service = {
   photos: Pic[];
   /** Where it is: the guesthouse slug. */
   at?: string;
+  /** Shown among the services of every guesthouse, not only its own. */
+  everywhere?: boolean;
   /** Booked online like a room (camping); the others are asked for by phone or email. */
   unit?: string;
   /** More bookable units shown next to `unit` (the camper van pitch next to the tents). */
@@ -171,6 +172,7 @@ export type Service = {
 export const SERVICES: Service[] = [
   {
     slug: "sali-de-banchet",
+    everywhere: true,
     title: t("Săli de banchet", "Банкетные залы", "Banquet halls"),
     short: t("Sala „Casa Mare” pentru 40 de oaspeți și sala „Casa Mică” pentru 20", "Зал «Каса Маре» на 40 гостей и зал «Каса Микэ» на 20", "„Casa Mare” for 40 guests and „Casa Mică” for 20"),
     at: "casa-cu-paine-si-sare",
@@ -209,6 +211,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "sala-de-conferinte",
+    everywhere: true,
     title: t("Sală de conferințe", "Конференц-зал", "Conference room"),
     short: t("Pentru întâlniri, seminare și planificare, departe de agitația orașului", "Для встреч, семинаров и планирования вдали от городской суеты", "For meetings, seminars and planning, away from the city"),
     at: "casa-cu-paine-si-sare",
@@ -273,6 +276,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "degustare",
+    everywhere: true,
     title: t("Degustare în Beciul de la Nord", "Дегустация в Северном погребе", "Tasting in the North Cellar"),
     short: t("Bucate și băuturi de casă, printre rafturi cu sute de borcane", "Домашние угощения и напитки среди полок с сотнями банок", "Home-made food and drinks among shelves of hundreds of jars"),
     at: "casa-cu-paine-si-sare",
@@ -294,6 +298,40 @@ export const SERVICES: Service[] = [
       pic("s-degust-2", "Masa cu ulcioare și rafturile cu borcane", "Стол с кувшинами и полки с банками", "The table with jugs and the shelves of jars"),
       pic("s-degust-4", "Sită veche cu măceșe, pe peretele alb", "Старое сито с шиповником на белой стене", "An old sieve with rose hips on the white wall"),
     ],
+  },
+  {
+    slug: "salina",
+    everywhere: true,
+    title: t("Salină", "Соляная комната", "Salt room"),
+    short: t("Cameră cu sare de Himalaya, pentru odihnă și respirație ușoară", "Комната с гималайской солью для отдыха", "A Himalayan salt room, for rest"),
+    at: "casa-cu-paine-si-sare",
+    text: [
+      t(
+        "Camera salină cu sare de Himalaya, cu șezlonguri de lemn, este un loc liniștit de odihnă după o zi de drumeții.",
+        "Соляная комната с гималайской солью и деревянными шезлонгами — тихое место отдыха после дня прогулок.",
+        "The Himalayan salt room, with wooden loungers, is a quiet place to rest after a day of walking.",
+      ),
+    ],
+    cover: pic("s-salina-1", "Camera salină, cu șezlonguri de lemn sub bolta de sare", "Соляная комната с деревянными шезлонгами под соляным сводом", "The salt room, with wooden loungers under the salt arch"),
+    photos: [
+      pic("s-salina-2", "Șezlonguri lângă peretele de sare luminat", "Шезлонги у подсвеченной соляной стены", "Loungers by the lit salt wall"),
+      pic("s-salina-3", "Peretele din cărămizi de sare", "Стена из соляных кирпичей", "The wall of salt bricks"),
+    ],
+  },
+  {
+    slug: "ciclism",
+    title: t("Ciclism", "Велопрогулки", "Cycling"),
+    short: t("Biciclete de închiriat, pentru drumurile din jurul satului", "Прокат велосипедов для прогулок по окрестностям села", "Bikes to rent, for the roads around the village"),
+    everywhere: true,
+    text: [
+      t(
+        "Închiriați o bicicletă și descoperiți în ritmul dumneavoastră drumurile din jurul Naslavcei și malul Nistrului. Bicicleta se poate adăuga la rezervare sau se cere la sosire.",
+        "Возьмите велосипед напрокат и откройте для себя в своём ритме дороги вокруг Наславчи и берег Днестра. Велосипед можно добавить к бронированию или попросить по приезде.",
+        "Rent a bike and discover the roads around Naslavcea and the bank of the Dniester at your own pace. Add it to your booking or ask for it on arrival.",
+      ),
+    ],
+    cover: pic("nistru-copaci", "Malul Nistrului cu copaci, lângă Naslavcea", "Берег Днестра с деревьями у Наславчи", "The bank of the Dniester with trees, near Naslavcea"),
+    photos: [],
   },
   {
     slug: "foisor",

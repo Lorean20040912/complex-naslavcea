@@ -34,7 +34,7 @@ export default async function HousePage({ params }: PageProps<"/[lang]/cazare/[s
   const h = houseBySlug(slug);
   if (!hasLocale(lang) || !h) notFound();
   const d = getDict(lang);
-  const services = SERVICES.filter((s) => s.at === h.slug);
+  const services = SERVICES.filter((s) => s.at === h.slug || s.everywhere);
 
   const photos = [h.cover, ...h.photos];
   const pic = (n: number) => photos[Math.min(n, photos.length - 1)];
@@ -159,7 +159,10 @@ export default async function HousePage({ params }: PageProps<"/[lang]/cazare/[s
 /** Three numbers under the text: how many rooms, how many guests fit, the lowest price. */
 async function Facts({ h, d, lang }: { h: House; d: Dict; lang: Locale }) {
   const data = await siteData();
-  const mine = data.units.filter((u) => u.property === h.slug && u.kind !== "camping");
+  // Only the rooms count here; the attic is shown on its own, with its own price.
+  const all = data.units.filter((u) => u.property === h.slug && u.kind !== "camping");
+  const rooms = all.filter((u) => u.kind === "house");
+  const mine = rooms.length ? rooms : all;
   if (!mine.length) return null;
   const min = mine.reduce((a, b) => (b.priceSummer < a.priceSummer ? b : a));
   return (

@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { fill, getDict, hasLocale, type Dict, type Locale } from "@/lib/i18n";
 import { CONTACT, HOUSES, PARTNERS, REVIEWS, SERVICES } from "@/lib/content";
+
+const svc = (slug: string) => SERVICES.find((x) => x.slug === slug)!;
 import { FEATURED, PLACES } from "@/lib/places";
 import { Header } from "@/components/Header";
 import { BookingDialog } from "@/components/BookingDialog";
@@ -29,9 +31,9 @@ const HERO = [
 
 /** A mix from all four guesthouses and the services, for the gallery band. */
 const GALLERY = [
-  HOUSES[0].photos[0], HOUSES[2].photos[0], SERVICES[3].photos[1], HOUSES[0].photos[3], HOUSES[2].photos[3], SERVICES[0].photos[6],
-  HOUSES[2].photos[5], HOUSES[0].photos[10], SERVICES[4].photos[1], HOUSES[1].photos[2], SERVICES[2].photos[0], HOUSES[2].photos[11],
-  SERVICES[0].photos[3], HOUSES[0].photos[1], SERVICES[2].photos[4], HOUSES[2].photos[6],
+  HOUSES[0].photos[0], HOUSES[2].photos[0], svc("degustare").photos[1], HOUSES[0].photos[3], HOUSES[2].photos[3], svc("sali-de-banchet").photos[6],
+  HOUSES[2].photos[5], HOUSES[0].photos[10], svc("foisor").photos[1], HOUSES[1].photos[2], svc("corporative").photos[0], HOUSES[2].photos[11],
+  svc("sali-de-banchet").photos[3], HOUSES[0].photos[1], svc("corporative").photos[4], HOUSES[2].photos[6],
 ];
 
 export default async function Home({ params }: PageProps<"/[lang]">) {
