@@ -33,7 +33,7 @@ const byName = (name: string) => ALL_PICS.find((p) => p.src === `/img/${name}.we
 const GALLERY = [
   "p1-pridvor", "s-foisor-1", "s-degust-2", "p1-casa-mare", "p3-alee-seara", "s-meniu-1",
   "p3-leagan", "p1-beci-1", "s-foisor-4", "s-salina-2", "s-corp-2", "p3-ospatarie",
-  "s-mica-2", "p1-terasa", "s-corp-6", "p3-hamac",
+  "s-mare-3", "p1-terasa", "s-corp-6", "p3-hamac",
 ].map(byName);
 
 export default async function Home({ params }: PageProps<"/[lang]">) {

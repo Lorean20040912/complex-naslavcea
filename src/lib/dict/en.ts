@@ -26,7 +26,7 @@ const en: Dict = {
     items: [
       { b: "Rustic rooms", t: "The 4 guesthouses, furnished in traditional style, blend solid wood, folk textiles and handmade details: the comfort of a house of old." },
       { b: "The kitchen", t: "Fully equipped, with rustic furniture, a fridge and everything you need to cook just like grandma." },
-      { b: "Rest and pampering", t: "A reviving sauna and a pool carved into natural stone, its clear water soothing the senses." },
+      { b: "Rest and pampering", t: "A reviving sauna, a pool carved into natural stone, its clear water soothing the senses, and 2 cellars: the one dug into the rock and the North Cellar." },
       { b: "Storybook evenings", t: "Friends around the barbecue, the smell of woodsmoke and freshly cooked food under the stars." },
     ],
     storyTitle: "Our story",

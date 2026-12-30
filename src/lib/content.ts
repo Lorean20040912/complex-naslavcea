@@ -196,9 +196,6 @@ export const SERVICES: Service[] = [
     photos: [
       pic("s-mare-1", "Sala „Casa Mare”, cu ștergare și bănci de lemn", "Зал «Каса Маре» с рушниками и деревянными скамьями", "The „Casa Mare” hall, with embroidered towels and wooden benches"),
       pic("s-mare-3", "Colț cu dulap vechi și blide pictate în sala „Casa Mare”", "Уголок со старым шкафом и расписной посудой в зале «Каса Маре»", "A corner with an old cupboard and painted plates in „Casa Mare”"),
-      pic("s-mica-2", "Mesele din sala „Casa Mică”, sub acoperișul de stuf", "Столы в зале «Каса Микэ» под камышовой крышей", "The tables of „Casa Mică”, under the reed roof"),
-      pic("s-mica-3", "Cuptorul de lut și oalele din sala „Casa Mică”", "Глиняная печь и горшки в зале «Каса Микэ»", "The clay oven and pots in „Casa Mică”"),
-      pic("s-mica-4", "Cuptor tradițional alb, cu bucate pe masă", "Белая традиционная печь и угощения на столе", "A white traditional oven, with food on the table"),
       pic("s-meniu-1", "Bucate în oale de lut pictate", "Угощения в расписных глиняных горшках", "Food in painted clay pots"),
       pic("s-meniu-2", "Platou bogat cu legume, carne și plăcinte", "Богатое блюдо с овощами, мясом и плацындами", "A rich platter with vegetables, meat and pies"),
       pic("s-meniu-3", "Plăcinte și brânză pe frunze de vie", "Плацынды и брынза на виноградных листьях", "Pies and cheese on vine leaves"),
@@ -211,7 +208,7 @@ export const SERVICES: Service[] = [
     slug: "sala-de-conferinte",
     everywhere: true,
     title: t("Sală de conferințe", "Конференц-зал", "Conference room"),
-    short: t("Pentru întâlniri, seminare și planificare, departe de agitația orașului", "Для встреч, семинаров и планирования вдали от городской суеты", "For meetings, seminars and planning, away from the city"),
+    short: t("În sălile „Casa Mare” și „Casa Mică”, pentru întâlniri, seminare și planificare", "В залах «Каса Маре» и «Каса Микэ»: встречи, семинары, планирование", "In the „Casa Mare” and „Casa Mică” halls, for meetings, seminars and planning"),
     at: "casa-cu-paine-si-sare",
     text: [
       t(
@@ -220,9 +217,9 @@ export const SERVICES: Service[] = [
         "Swap the city meeting room for the feel of a rural homestead. Set aside a few hours for planning, reflection and new ideas, and give the rest of the time to nature and rest.",
       ),
       t(
-        "Sala se poate combina cu cazarea, masa și activitățile complexului, într-un program pe una sau mai multe zile.",
-        "Зал можно совместить с проживанием, питанием и активностями комплекса в программе на один или несколько дней.",
-        "The room can be combined with lodging, meals and activities of the complex, in a programme of one or more days.",
+        "Întâlnirile se țin în sala „Casa Mare”, cu 40 de locuri, sau în sala „Casa Mică”, cu 20 de locuri. Sala se poate combina cu cazarea, masa și activitățile complexului, într-un program pe una sau mai multe zile.",
+        "Встречи проходят в зале «Каса Маре» на 40 мест или в зале «Каса Микэ» на 20 мест. Зал можно совместить с проживанием, питанием и активностями комплекса в программе на один или несколько дней.",
+        "Meetings are held in the „Casa Mare” hall, with 40 seats, or the „Casa Mică” hall, with 20. The room can be combined with lodging, meals and activities of the complex, in a programme of one or more days.",
       ),
     ],
     cover: pic("s-conf", "Sala de conferințe, cu rânduri de scaune roșii", "Конференц-зал с рядами красных стульев", "The conference room, with rows of red chairs"),
