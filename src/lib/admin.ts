@@ -3,7 +3,7 @@ import { and, asc, desc, eq, gte, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema as s } from "@/db";
 import { randomBytes, randomInt } from "node:crypto";
-import { addDays, nightsBetween, todayInMoldova } from "./dates";
+import { addDays, eachNight, nightsBetween, todayInMoldova } from "./dates";
 import { HOLDING } from "./data";
 import { PARTS, type Part } from "./rev";
 import { SOURCES } from "./sources";
@@ -239,6 +239,11 @@ export async function applyOp(op: Op): Promise<Op> {
       const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       const codes = rows.map(() => "TEL-" + Array.from({ length: 5 }, () => ALPH[randomInt(ALPH.length)]).join(""));
       const { isFree } = await import("./data");
+      const { isWinter } = await import("./pricing");
+      const st = Object.fromEntries((await db.select().from(s.settings).where(inArray(s.settings.key, ["winterStart", "winterEnd"]))).map((x) => [x.key, x.value]));
+      const seasons = { winterStart: st.winterStart ?? "11-01", winterEnd: st.winterEnd ?? "03-31" };
+      const shut = rows.find((u) => u.summerOnly && eachNight(op.checkIn, op.checkOut).some((d) => isWinter(d, seasons)));
+      if (shut) throw new OpError(`${shut.name.ro} e închis iarna. Alegeți alte zile sau altă cameră.`);
       const now = new Date().toISOString();
       const taken = await db.transaction(
         async (tx) => {

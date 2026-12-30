@@ -1,0 +1,1 @@
+ALTER TABLE `units` ADD `summer_only` integer DEFAULT false NOT NULL;

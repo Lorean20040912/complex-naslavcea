@@ -43,6 +43,13 @@
       "when": 1798645162695,
       "tag": "0005_source",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798646344011,
+      "tag": "0006_summer_only",
+      "breakpoints": true
     }
   ]
 }

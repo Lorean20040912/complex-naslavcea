@@ -48,6 +48,7 @@ const ro = {
     perTentNight: "/ cort / noapte",
     perDay: "/ zi",
     perPlaceNight: "/ loc / noapte",
+    closedWinter: "· închis iarna",
     noBreakfast: "· fără dejun",
     withBreakfast: "· cu dejun inclus",
     winter: "în sezonul rece",

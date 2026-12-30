@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, gt, gte, inArray, lt } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { eachNight } from "./dates";
-import type { Seasons } from "./pricing";
+import { isWinter, type Seasons } from "./pricing";
 
 /** Statuses that hold the dates. A refused or cancelled booking frees them. */
 export const HOLDING = ["pending", "confirmed", "paid"] as const;
@@ -25,6 +25,7 @@ export type PublicUnit = {
   priceWinter: number;
   winterFee: number;
   breakfastIncluded: boolean;
+  summerOnly: boolean;
   photos: { src: string; alt: s.I18n }[];
 };
 export type PublicExtra = { slug: string; name: s.I18n; price: number; mult: "per_person_night" | "per_person" | "per_stay" };
@@ -75,6 +76,7 @@ export async function getSiteData(): Promise<SiteData> {
       priceWinter: u.priceWinter,
       winterFee: u.winterFee,
       breakfastIncluded: u.breakfastIncluded,
+      summerOnly: u.summerOnly,
       photos: photos.filter((p) => p.unitId === u.id).map((p) => ({ src: p.src, alt: p.alt })),
     })),
     extras: extras.map((x) => ({ slug: x.slug, name: x.name, price: x.price, mult: x.mult })),
@@ -93,7 +95,7 @@ type Reader = Pick<typeof db, "select">;
  * and which nights the host closed by hand.
  */
 export async function occupancy(unitId: number, from: string, to: string, r: Reader = db) {
-  const [rows, blocked] = await Promise.all([
+  const [rows, blocked, unit, seasonRows] = await Promise.all([
     r
       .select({ checkIn: s.bookings.checkIn, checkOut: s.bookings.checkOut, quantity: s.bookings.quantity })
       .from(s.bookings)
@@ -109,12 +111,21 @@ export async function occupancy(unitId: number, from: string, to: string, r: Rea
       .select({ day: s.blockedDays.day })
       .from(s.blockedDays)
       .where(and(eq(s.blockedDays.unitId, unitId), gte(s.blockedDays.day, from), lt(s.blockedDays.day, to))),
+    r.select({ summerOnly: s.units.summerOnly }).from(s.units).where(eq(s.units.id, unitId)),
+    r.select().from(s.settings).where(inArray(s.settings.key, ["winterStart", "winterEnd"])),
   ]);
+  const closed = new Set(blocked.map((b) => b.day));
+  // A place closed in winter: every winter night counts as closed.
+  if (unit[0]?.summerOnly) {
+    const st = Object.fromEntries(seasonRows.map((x) => [x.key, x.value]));
+    const seasons = { winterStart: st.winterStart ?? "11-01", winterEnd: st.winterEnd ?? "03-31" };
+    for (const d of eachNight(from, to)) if (isWinter(d, seasons)) closed.add(d);
+  }
   const taken = new Map<string, number>();
   for (const b of rows)
     for (const d of eachNight(b.checkIn < from ? from : b.checkIn, b.checkOut > to ? to : b.checkOut))
       taken.set(d, (taken.get(d) ?? 0) + b.quantity);
-  return { taken, blocked: new Set(blocked.map((b) => b.day)) };
+  return { taken, blocked: closed };
 }
 
 /** Nights a visitor cannot pick: closed by the host, or with no place left. */

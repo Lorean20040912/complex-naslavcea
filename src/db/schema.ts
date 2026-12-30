@@ -36,6 +36,8 @@ export const units = sqliteTable("units", {
   // Cold-season surcharge per room and night, on top of the price (used where the price is per bed).
   winterFee: integer("winter_fee").notNull().default(0),
   breakfastIncluded: integer("breakfast_included", { mode: "boolean" }).notNull().default(false),
+  // Closed in the cold season (the attic has no heating): its winter nights cannot be booked.
+  summerOnly: integer("summer_only", { mode: "boolean" }).notNull().default(false),
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   sort: integer("sort").notNull().default(0),
 });

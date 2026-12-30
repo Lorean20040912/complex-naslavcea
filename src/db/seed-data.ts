@@ -488,3 +488,14 @@ export async function upgradeNoCart(db: DB) {
     await tx.insert(s.settings).values({ key: KEY, value: V }).onConflictDoUpdate({ target: s.settings.key, set: { value: V } });
   });
 }
+
+/** The attic (Podul rural) is closed in winter (setting `summerOnly`, once). */
+export async function upgradeSummerOnly(db: DB) {
+  const KEY = "summerOnly", V = "1";
+  const [done] = await db.select().from(s.settings).where(eq(s.settings.key, KEY));
+  if (done?.value === V) return;
+  await db.transaction(async (tx) => {
+    await tx.update(s.units).set({ summerOnly: true }).where(eq(s.units.slug, "ac-podul-rural"));
+    await tx.insert(s.settings).values({ key: KEY, value: V }).onConflictDoUpdate({ target: s.settings.key, set: { value: V } });
+  });
+}
