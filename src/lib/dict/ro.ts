@@ -29,7 +29,7 @@ const ro = {
     ],
     storyTitle: "Povestea complexului",
     p1: "În 2004, Victoria Culicova a cumpărat o căsuță în Naslavcea ca să se retragă cu familia în mijlocul naturii. În anii pandemiei, prietenii au început să ceară să vină și ei la odihnă, iar casa a devenit o afacere de familie dedicată turismului rural.",
-    p2: "Astăzi complexul reunește patru gospodării tradiționale, fiecare cu propria identitate, într-o ofertă comună de cazare, gastronomie, agrement și relaxare. Proiectul a crescut cu sprijinul GAL „33 de Vaduri”, al Fondului LEADER și al Secției de cultură și turism a Consiliului Raional Ocnița.",
+    p2: "Astăzi complexul reunește patru gospodării tradiționale, fiecare cu propria identitate, într-o ofertă comună de cazare, gastronomie, agrement și relaxare. Proiectul a crescut cu sprijinul GAL „33 de Vaduri”, al Fondului LEADER, al Secției de cultură și turism a Consiliului Raional Ocnița și al ANTRIM.",
     quote: "Schimbăm ritmul. Ne cunoaștem altfel. Redescoperim Moldova.",
     hostAlt: "Gazda, Victoria Culicova, în costum popular",
   },
