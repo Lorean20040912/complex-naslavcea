@@ -22,8 +22,9 @@ import type { TgStatus } from "@/lib/telegram";
 import type { Revs } from "@/lib/rev";
 import { houseName, shortName } from "@/lib/units";
 import { Calendars } from "./Calendars";
+import { ManualBooking } from "./ManualBooking";
 
-type View = "home" | "rez" | "cal" | "pret" | "poze" | "setari" | "ajutor" | "leg" | "tg";
+type View = "home" | "rez" | "cal" | "pret" | "poze" | "setari" | "ajutor" | "leg" | "tg" | "tel";
 
 const MON = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"];
 const lei = (n: number) => `${Math.round(n).toLocaleString("ro-RO")} lei`;
@@ -149,15 +150,18 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
   }
 
   /** Runs one or more changes; on success the opposite changes become the "Undo" button. */
-  async function change(ops: Op[], msg: string) {
-    if (working) return;
+  /** Applies the changes in order; true when all of them went through. */
+  async function change(ops: Op[], msg: string): Promise<boolean> {
+    if (working) return false;
     setWorking(true);
     const undoOps: Op[] = [];
+    let ok = true;
     try {
       for (const op of ops) {
         const r = await runOp(op, revsRef.current);
         if (!r.ok) {
           say(r.error, true);
+          ok = false;
           break;
         }
         merge(r.data, r.revs);
@@ -167,6 +171,7 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
     } finally {
       setWorking(false);
     }
+    return ok;
   }
 
   async function doUndo() {
@@ -257,9 +262,11 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
         {b.message && <p>Mesaj: {b.message}</p>}
         {b.groupCode && (
           <p className="grp">
-            🔗 Rezervată împreună cu {data.bookings.filter((x) => x.groupCode === b.groupCode && x.id !== b.id).map((x) => unitName(x.unitId)).join(", ")}
+            🔗 Rezervată împreună cu {data.bookings.filter((x) => x.groupCode === b.groupCode && x.id !== b.id).map((x) => shortName(unitName(x.unitId))).join(", ")}. Toate camerele:{" "}
+            {lei(data.bookings.filter((x) => x.groupCode === b.groupCode).reduce((a, x) => a + x.total, 0))}
           </p>
         )}
+        {b.code.startsWith("TEL-") && <p className="grp">📞 Rezervare la telefon, scrisă de dumneavoastră</p>}
         <p className="note">Cod: {b.code}</p>
         {holding && (
           <div className="acts">
@@ -383,6 +390,9 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
           </button>
         </div>
         <div className="acts">
+          <button className="big" onClick={() => go("tel")}>
+            📞 Rezervare la telefon
+          </button>
           <button className="big" onClick={() => go("tg")}>
             📲 Mesaje pe Telegram{tgOn ? " ✓" : ""}
           </button>
@@ -399,6 +409,24 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
       </>
     );
 
+  if (view === "tel")
+    body = (
+      <ManualBooking
+        data={data}
+        back={back}
+        working={working}
+        save={async (op) => {
+          const ok = await change([op], "Rezervarea a fost salvată.");
+          if (ok) {
+            say("Rezervarea a fost salvată. O găsiți la Rezervări.");
+            setView("rez");
+            window.scrollTo(0, 0);
+          }
+          return ok;
+        }}
+      />
+    );
+
   if (view === "rez") {
     const live = data.bookings.filter((b) => b.checkOut >= data.today);
     const pending = live.filter((b) => b.status === "pending");
@@ -407,6 +435,9 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
     body = (
       <>
         {back}
+        <button className="big yes" style={{ width: "100%", marginBottom: 8 }} onClick={() => go("tel")}>
+          📞 Adaug o rezervare primită la telefon
+        </button>
         <h3>Așteaptă răspunsul dumneavoastră</h3>
         {pending.length ? pending.map(card) : <p>Nu e nimic de confirmat.</p>}
         <h3>Urmează să vină</h3>

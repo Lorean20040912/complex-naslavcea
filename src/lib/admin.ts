@@ -2,7 +2,8 @@ import "server-only";
 import { and, asc, desc, eq, gte, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema as s } from "@/db";
-import { addDays, todayInMoldova } from "./dates";
+import { randomBytes, randomInt } from "node:crypto";
+import { addDays, nightsBetween, todayInMoldova } from "./dates";
 import { HOLDING } from "./data";
 import { PARTS, type Part } from "./rev";
 
@@ -36,6 +37,8 @@ export type AdminUnit = {
   /** Hidden units (the old whole houses) stay only so their bookings keep a name. */
   active: boolean;
   stock: number;
+  capacity: number;
+  propertyId: number;
   priceMode: "per_person" | "per_unit";
   priceSummer: number;
   priceWinter: number;
@@ -76,6 +79,8 @@ export async function loadParts(parts: readonly Part[] = PARTS): Promise<Partial
           kind: u.kind,
           active: u.active,
           stock: u.stock,
+          capacity: u.capacity,
+          propertyId: u.propertyId,
           priceMode: u.priceMode,
           priceSummer: u.priceSummer,
           priceWinter: u.priceWinter,
@@ -145,6 +150,8 @@ export async function loadAdminData(): Promise<AdminData> {
 export function partsOf(op: Op): Part[] {
   switch (op.t) {
     case "status":
+    case "manual":
+    case "unmanual":
       return ["bookings"];
     case "block":
     case "blockDays":
@@ -171,6 +178,20 @@ export const Op = z.discriminatedUnion("t", [
   z.object({ t: z.literal("photoDelete"), id: z.number().int() }),
   z.object({ t: z.literal("photoRestore"), row: PhotoRow }),
   z.object({ t: z.literal("photoOrder"), unitId: z.number().int(), ids: z.array(z.number().int()).max(200) }),
+  // A stay agreed by phone: the host writes in the rooms, the days and the price they agreed on.
+  z.object({
+    t: z.literal("manual"),
+    unitIds: z.array(z.number().int()).min(1).max(12),
+    checkIn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    checkOut: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    guests: z.number().int().min(1).max(200),
+    name: z.string().trim().min(1).max(120),
+    phone: z.string().trim().max(40),
+    note: z.string().trim().max(500),
+    total: z.number().int().min(0).max(10_000_000),
+    paid: z.number().int().min(0).max(10_000_000),
+  }),
+  z.object({ t: z.literal("unmanual"), codes: z.array(z.string().regex(/^TEL-[A-Z0-9]+$/)).min(1).max(12) }),
   z.object({ t: z.literal("settings"), values: z.partialRecord(z.enum(SETTING_KEYS), z.string().max(200)) }),
 ]);
 export type Op = z.infer<typeof Op>;
@@ -196,6 +217,80 @@ export async function applyOp(op: Op): Promise<Op> {
         .set({ status: op.status, amountPaid: op.amountPaid, seen: true, ...(op.status !== b.status ? { statusAt: new Date().toISOString() } : {}) })
         .where(eq(s.bookings.id, op.id));
       return { t: "status", id: b.id, status: b.status, amountPaid: b.amountPaid };
+    }
+    case "manual": {
+      if (op.checkOut <= op.checkIn) throw new OpError("Ziua plecării trebuie să fie după ziua sosirii.");
+      if (nightsBetween(op.checkIn, op.checkOut) > 120) throw new OpError("Cel mult 120 de nopți într-o rezervare.");
+      const ids = [...new Set(op.unitIds)];
+      const us = await db.select().from(s.units).where(inArray(s.units.id, ids));
+      if (us.length !== ids.length) throw new OpError("Una dintre camere nu mai există.");
+      const rows = ids.map((id) => us.find((u) => u.id === id)!);
+      // The attic is sold by beds: alone, it takes one bed per guest.
+      const qty = (u: (typeof rows)[number]) => (rows.length === 1 && u.kind === "dorm" ? Math.min(op.guests, u.stock) : 1);
+      // The price and the money already received are split over the rooms; the first room takes what is left over.
+      const share = (sum: number, i: number) => Math.floor(sum / rows.length) + (i === 0 ? sum % rows.length : 0);
+      const guestsOf = (i: number) => Math.floor(op.guests / rows.length) + (i < op.guests % rows.length ? 1 : 0);
+      const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const codes = rows.map(() => "TEL-" + Array.from({ length: 5 }, () => ALPH[randomInt(ALPH.length)]).join(""));
+      const { isFree } = await import("./data");
+      const now = new Date().toISOString();
+      const taken = await db.transaction(
+        async (tx) => {
+          for (const u of rows) if (!(await isFree(u.id, u.stock, op.checkIn, op.checkOut, qty(u), tx))) return u.name.ro;
+          for (const [i, u] of rows.entries()) {
+            const total = share(op.total, i);
+            const paid = Math.min(share(op.paid, i), total);
+            await tx.insert(s.bookings).values({
+              code: codes[i],
+              unitId: u.id,
+              checkIn: op.checkIn,
+              checkOut: op.checkOut,
+              guests: Math.max(1, guestsOf(i)),
+              quantity: qty(u),
+              name: op.name,
+              phone: op.phone,
+              email: "",
+              message: op.note,
+              lang: "ro",
+              extras: [],
+              lodging: total,
+              total,
+              payMethod: "arrival",
+              payPart: "full",
+              amountDue: 0,
+              amountPaid: paid,
+              status: total > 0 && paid >= total ? "paid" : "confirmed",
+              seen: true,
+              createdAt: now,
+              accessKey: randomBytes(16).toString("hex"),
+              groupCode: rows.length > 1 ? codes[0] : "",
+            });
+          }
+          return "";
+        },
+        { behavior: "immediate" },
+      );
+      if (taken) throw new OpError(`${taken} e deja ocupată în unele din aceste zile. Alegeți alte zile sau altă cameră.`);
+      return { t: "unmanual", codes };
+    }
+    case "unmanual": {
+      const rows = await db.select().from(s.bookings).where(inArray(s.bookings.code, op.codes));
+      if (!rows.length) throw new OpError("Rezervarea nu mai există.");
+      const f = rows[0];
+      await db.delete(s.bookings).where(inArray(s.bookings.code, op.codes));
+      const sum = (k: "total" | "amountPaid") => rows.reduce((a, r) => a + r[k], 0);
+      return {
+        t: "manual",
+        unitIds: rows.map((r) => r.unitId),
+        checkIn: f.checkIn,
+        checkOut: f.checkOut,
+        guests: rows.reduce((a, r) => a + r.guests, 0),
+        name: f.name,
+        phone: f.phone,
+        note: f.message,
+        total: sum("total"),
+        paid: sum("amountPaid"),
+      };
     }
     case "block": {
       if (op.on) await db.insert(s.blockedDays).values({ unitId: op.unitId, day: op.day }).onConflictDoNothing();
