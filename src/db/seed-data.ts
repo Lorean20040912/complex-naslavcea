@@ -477,3 +477,14 @@ export async function upgradeDeposit(db: DB) {
     await tx.insert(s.settings).values({ key: KEY, value: V }).onConflictDoUpdate({ target: s.settings.key, set: { value: V } });
   });
 }
+
+/** The cart ride is hidden for now (setting `noCart`, once); the host's bookings that had it keep its name. */
+export async function upgradeNoCart(db: DB) {
+  const KEY = "noCart", V = "1";
+  const [done] = await db.select().from(s.settings).where(eq(s.settings.key, KEY));
+  if (done?.value === V) return;
+  await db.transaction(async (tx) => {
+    await tx.update(s.extras).set({ active: false }).where(eq(s.extras.slug, "caruta"));
+    await tx.insert(s.settings).values({ key: KEY, value: V }).onConflictDoUpdate({ target: s.settings.key, set: { value: V } });
+  });
+}

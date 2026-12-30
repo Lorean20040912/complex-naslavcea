@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { addDays, freeCancelUntil, nightsBetween, parseDay, todayInMoldova } from "@/lib/dates";
+import { addDays, nightsBetween, parseDay, todayInMoldova } from "@/lib/dates";
 import { amountDue, extraFits, isWinter, quote } from "@/lib/pricing";
 import { fill, lei, type Dict, type Locale } from "@/lib/i18n";
 import type { SiteData } from "@/lib/data";
 import { maxPeople, perWord, shortName } from "@/lib/units";
 import type { OpenBooking } from "./BookButton";
 import { getBusy, rangeFree } from "./busy";
+import { BookingPolicy } from "./BookingPolicy";
 
 type Method = "card" | "sepa" | "arrival";
 type Done = { code: string; amountDue: number; link?: string; sepa: { holder: string; iban: string; bank: string; reference: string } | null };
@@ -479,13 +480,7 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
           ))}
         </div>
         {summary()}
-        {checkIn && (
-          <p className="cancelnote">
-            {freeCancelUntil(checkIn) >= todayInMoldova()
-              ? fill(t.cancelFree, { date: longDay(freeCancelUntil(checkIn)) })
-              : t.cancelLate}
-          </p>
-        )}
+        {checkIn && <BookingPolicy checkIn={checkIn} today={todayInMoldova()} pct={data.depositPct} d={d} date={longDay} />}
         {method !== "arrival" && (
           <div className="sum" style={{ marginTop: 10 }}>
             <div className="t" style={{ border: 0, padding: 0, margin: 0 }}>

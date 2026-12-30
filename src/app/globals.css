@@ -783,5 +783,9 @@ dialog[open]::backdrop{animation:mfade .35s ease}
 .band.tint .nophoto{background:#e6e9d8}
 .nophoto svg{width:min(34%,120px);height:auto}
 
-/* the cancellation rule under the payment choice */
-.cancelnote{margin:12px 0 0;padding:10px 14px;border-left:2px solid var(--gold);background:rgba(160,170,110,.1);font-size:14.5px;line-height:1.5}
+/* the booking policy next to the advance: three short lines, the free-cancellation date stands out */
+.policy{margin:14px 0 0;padding:12px 16px;border-left:2px solid var(--gold);background:rgba(160,170,110,.1);font-size:14.5px;line-height:1.5;text-align:left}
+.policy b{display:block;font:600 13px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--dark);margin-bottom:6px}
+.policy ul{margin:0;padding:0 0 0 18px;display:grid;gap:4px}
+.policy li.pfree{color:#4a542b;font-weight:600}
+.policy li.plate{color:#8a3a2a;font-weight:600}

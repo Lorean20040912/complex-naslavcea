@@ -66,7 +66,7 @@ export async function loadParts(parts: readonly Part[] = PARTS): Promise<Partial
         const [units, photos, extras] = await Promise.all([
           db.select().from(s.units).orderBy(asc(s.units.sort)),
           db.select().from(s.photos).orderBy(asc(s.photos.sort), asc(s.photos.id)),
-          db.select().from(s.extras).orderBy(asc(s.extras.sort)),
+          db.select().from(s.extras).where(eq(s.extras.active, true)).orderBy(asc(s.extras.sort)),
         ]);
         out.units = units.map((u) => ({
           id: u.id,

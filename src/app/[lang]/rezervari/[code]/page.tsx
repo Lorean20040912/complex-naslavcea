@@ -82,7 +82,7 @@ async function Body({ lang, d, params, searchParams }: {
       <h1>
         {t.code} <span className="code">{b.code}</span>
       </h1>
-      <TripDetail b={b} today={todayInMoldova()} lang={lang} d={d} sepa={sepa} phone={st.phone ?? ""} keyParam={mine ? "" : key} />
+      <TripDetail b={b} today={todayInMoldova()} lang={lang} d={d} sepa={sepa} phone={st.phone ?? ""} keyParam={mine ? "" : key} depositPct={Number(st.depositPct ?? 50)} />
       {!mine && (
         <p className="note center">
           <Link href={`/${lang}/rezervari`}>👤 {t.title} →</Link>

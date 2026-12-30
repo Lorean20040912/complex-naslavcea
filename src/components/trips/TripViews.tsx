@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { fill, lei, type Dict, type Locale } from "@/lib/i18n";
-import { freeCancelUntil, nightsBetween } from "@/lib/dates";
+import { nightsBetween } from "@/lib/dates";
+import { BookingPolicy } from "../BookingPolicy";
 import { longDate, ROUTE_URL } from "@/lib/mail";
 import { srcSet } from "@/lib/img";
 import { daysUntil, isUpcoming, tripState, tripStep, type TripRow } from "@/lib/trips";
@@ -76,7 +77,7 @@ export function TripSteps({ b, today, d }: { b: TripRow; today: string; d: Dict 
 }
 
 /** Everything about one booking, for the guest. */
-export function TripDetail({ b, today, lang, d, sepa, phone, keyParam }: {
+export function TripDetail({ b, today, lang, d, sepa, phone, keyParam, depositPct }: {
   b: TripRow;
   today: string;
   lang: Locale;
@@ -84,6 +85,7 @@ export function TripDetail({ b, today, lang, d, sepa, phone, keyParam }: {
   sepa: { holder: string; iban: string; bank: string } | null;
   phone: string;
   keyParam: string;
+  depositPct: number;
 }) {
   const t = d.trips;
   const st = tripState(b, today);
@@ -174,11 +176,7 @@ export function TripDetail({ b, today, lang, d, sepa, phone, keyParam }: {
           )}
           {left > 0 && live && b.payMethod === "arrival" && <p className="note">{t.arrivalPay}</p>}
           {live && b.checkIn > today && (
-            <p className="note cancelnote">
-              {freeCancelUntil(b.checkIn) >= today
-                ? fill(d.booking.cancelFree, { date: longDate(freeCancelUntil(b.checkIn), lang) })
-                : d.booking.cancelLate}
-            </p>
+            <BookingPolicy checkIn={b.checkIn} today={today} pct={depositPct} d={d} date={(day) => longDate(day, lang)} />
           )}
         </section>
       )}
