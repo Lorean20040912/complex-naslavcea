@@ -93,10 +93,14 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
       setDone(null);
       setNote("");
       setUnitSlug(slug);
-      setMore([]);
+      // Several rooms of the same guesthouse (for example the whole guesthouse, chosen in the search bar).
+      const extra = (o.units ?? []).filter((x) => x !== slug && data.units.some((v) => v.slug === x && v.kind === "house" && v.property === u.property));
+      setMore(u.kind === "house" ? extra : []);
       setPropSlug(u.property);
       setQuantity(1);
-      setGuests(Math.max(u.minGuests, Math.min(o.guests ?? 2, maxPeople(u))));
+      const all = [u, ...(u.kind === "house" ? extra : []).map((x) => data.units.find((v) => v.slug === x)!)];
+      const cap = all.length > 1 ? all.reduce((a, v) => a + v.capacity, 0) : maxPeople(u);
+      setGuests(Math.max(all.length > 1 ? all.length : u.minGuests, Math.min(o.guests ?? 2, cap)));
       setChosen((o.extras ?? []).filter((x) => data.extras.some((e) => e.slug === x)));
       setIn(o.checkIn ?? null);
       setOut(o.checkOut ?? null);
@@ -104,7 +108,7 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
       dlg.current?.showModal();
       // show the chosen guesthouse in the row of names, even when it is far to the right on a phone
       requestAnimationFrame(() => dlg.current?.querySelector(".ptabs [aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "center" }));
-      const b = await loadBusy(slug, true);
+      const b = await loadBusy(all.map((v) => v.slug), true);
       if (o.checkIn && o.checkOut && !rangeFree(b, o.checkIn, o.checkOut)) {
         setIn(null);
         setOut(null);

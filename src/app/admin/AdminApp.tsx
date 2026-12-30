@@ -72,6 +72,8 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
   const [view, setView] = useState<View>(start);
   const [tgOn, setTgOn] = useState(tg);
   const [unitId, setUnitId] = useState(initial.units.find((u) => u.active)?.id ?? 0);
+  // In the calendar, more rooms ticked together with `unitId`: closing days or a phone booking then covers all of them.
+  const [extraIds, setExtraIds] = useState<number[]>([]);
   const [month, setMonth] = useState(initial.today.slice(0, 8) + "01");
   const [sel, setSel] = useState<{ a: string | null; b: string | null }>({ a: null, b: null });
   // Days chosen in the calendar, carried into the phone-booking form.
@@ -226,6 +228,50 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
           ))}
         </div>
       ))}
+    </div>
+  );
+
+  // The calendar's room choice: tap to tick or untick, as many rooms as needed, or a whole guesthouse at once.
+  const ticked = [unit.id, ...extraIds.filter((id) => id !== unit.id && active.some((u) => u.id === id))];
+  const setTicked = (ids: number[]) => {
+    if (!ids.length) return;
+    setUnitId(ids[0]);
+    setExtraIds(ids.slice(1));
+    setSel({ a: null, b: null });
+  };
+  const multiPicker = (
+    <div className="pick" role="group" aria-label="Alegeți camerele">
+      {groups.map((g) => {
+        const houseRooms = g.units.filter((u) => u.kind === "house");
+        const all = houseRooms.length > 1 && houseRooms.every((u) => ticked.includes(u.id));
+        return (
+          <div className="pgroup" key={g.h}>
+            {g.h && (
+              <span className="ph">
+                {g.h}
+                {houseRooms.length > 1 && (
+                  <button className="linkish" onClick={() => setTicked(all ? [houseRooms[0].id] : houseRooms.map((u) => u.id))}>
+                    {all ? "doar prima cameră" : "toată pensiunea"}
+                  </button>
+                )}
+              </span>
+            )}
+            {g.units.map((u) => {
+              const on = ticked.includes(u.id);
+              return (
+                <button
+                  key={u.id}
+                  aria-pressed={on}
+                  onClick={() => setTicked(on ? ticked.filter((x) => x !== u.id) : active.filter((x) => ticked.includes(x.id) || x.id === u.id).map((x) => x.id))}
+                >
+                  {on ? "✓ " : ""}
+                  {shortName(u.name)}
+                </button>
+              );
+            })}
+          </div>
+        );
+      })}
     </div>
   );
 
@@ -459,13 +505,24 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
     const first = parseDay(month);
     const pad = (first.getUTCDay() + 6) % 7;
     const days = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
-    const holdingHere = data.bookings.filter((b) => b.unitId === unit.id && HOLDING.includes(b.status));
-    const taken = new Map<string, number>();
-    for (const b of holdingHere) for (const d of eachNight(b.checkIn, b.checkOut)) taken.set(d, (taken.get(d) ?? 0) + b.quantity);
-    const blocked = new Set(data.blocked.filter((b) => b.unitId === unit.id).map((b) => b.day));
-    const ext = new Set(data.blocked.filter((b) => b.unitId === unit.id && b.ext).map((b) => b.day));
-    const isFull = (d: string) => (taken.get(d) ?? 0) >= unit.stock;
-    const whoOn = (d: string) => holdingHere.filter((b) => b.checkIn <= d && d < b.checkOut);
+    // Each ticked room keeps its own days; the calendar shows them together.
+    const rooms = active.filter((u) => ticked.includes(u.id));
+    const many = rooms.length > 1;
+    const st = rooms.map((r) => {
+      const hold = data.bookings.filter((b) => b.unitId === r.id && HOLDING.includes(b.status));
+      const taken = new Map<string, number>();
+      for (const b of hold) for (const d of eachNight(b.checkIn, b.checkOut)) taken.set(d, (taken.get(d) ?? 0) + b.quantity);
+      const blocked = new Set(data.blocked.filter((b) => b.unitId === r.id).map((b) => b.day));
+      const ext = new Set(data.blocked.filter((b) => b.unitId === r.id && b.ext).map((b) => b.day));
+      return { r, hold, taken, blocked, ext, full: (d: string) => (taken.get(d) ?? 0) >= r.stock };
+    });
+    const s0 = st[0];
+    const taken = s0.taken;
+    const blocked = new Set([...s0.blocked].filter((d) => st.every((x) => x.blocked.has(d))));
+    const ext = new Set([...s0.ext].filter((d) => st.every((x) => x.ext.has(d))));
+    const isFull = (d: string) => st.some((x) => x.full(d) && !x.blocked.has(d));
+    const someShut = (d: string) => st.filter((x) => x.blocked.has(d) || x.full(d)).length;
+    const whoOn = (d: string) => st.flatMap((x) => x.hold.filter((b) => b.checkIn <= d && d < b.checkOut));
 
     // The chosen days, first to last, whatever order they were tapped in.
     const from = sel.a && sel.b && sel.b < sel.a ? sel.b : sel.a;
@@ -473,9 +530,13 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
     const range: string[] = [];
     if (from && to) for (let d = from; d <= to; d = addDays(d, 1)) range.push(d);
     const inRange = (d: string) => !!from && !!to && d >= from && d <= to;
-    const toClose = range.filter((d) => !blocked.has(d) && !isFull(d));
-    const toOpen = range.filter((d) => blocked.has(d));
-    const clientDays = range.filter((d) => isFull(d) && !blocked.has(d));
+    // What closing or opening does, room by room: a room's client days are never touched.
+    const closeOps = st.map((x) => ({ id: x.r.id, days: range.filter((d) => !x.blocked.has(d) && !x.full(d)) })).filter((o) => o.days.length);
+    const openOps = st.map((x) => ({ id: x.r.id, days: range.filter((d) => x.blocked.has(d)) })).filter((o) => o.days.length);
+    const toClose = [...new Set(closeOps.flatMap((o) => o.days))];
+    const toOpen = [...new Set(openOps.flatMap((o) => o.days))];
+    const allFree = range.length > 0 && st.every((x) => range.every((d) => !x.blocked.has(d) && !x.full(d)));
+    const clientDays = range.filter((d) => isFull(d));
     const clients = [...new Map(range.flatMap(whoOn).map((b) => [b.id, b])).values()];
 
     const monthName = (d: Date) => MON[d.getUTCMonth()][0].toUpperCase() + MON[d.getUTCMonth()].slice(1);
@@ -493,8 +554,8 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
     for (let i = 0; i < pad; i++) cells.push(<span key={"p" + i} />);
     for (let n = 1; n <= days; n++) {
       const day = addDays(month, n - 1);
-      const t = taken.get(day) ?? 0;
-      const full = t >= unit.stock;
+      const t = many ? someShut(day) : (taken.get(day) ?? 0);
+      const full = many ? isFull(day) : t >= unit.stock;
       const blk = blocked.has(day);
       const fromExt = ext.has(day);
       const past = day < data.today;
@@ -505,12 +566,12 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
           className={`d ${state} ${inRange(day) ? "sel" : ""} ${day === data.today ? "today" : ""}`}
           disabled={past || working}
           aria-pressed={inRange(day)}
-          aria-label={`${n} ${MON[first.getUTCMonth()]}${fromExt ? ", rezervat pe Booking sau Airbnb" : blk ? ", închis de dumneavoastră" : full ? ", rezervat de client" : t ? `, ${t} din ${unit.stock} ocupate` : ", liber"}`}
+          aria-label={`${n} ${MON[first.getUTCMonth()]}${fromExt ? ", rezervat pe Booking sau Airbnb" : blk ? ", închis de dumneavoastră" : full ? ", rezervat de client" : t ? `, ${t} din ${many ? rooms.length : unit.stock} ocupate` : ", liber"}`}
           onClick={() => tap(day)}
         >
           <span className="num">{n}</span>
           <span className="st" aria-hidden="true">
-            {fromExt ? "🌐" : blk ? "🔒" : full ? "👤" : t ? `${t}/${unit.stock}` : ""}
+            {fromExt ? "🌐" : blk ? "🔒" : full ? "👤" : t ? `${t}/${many ? rooms.length : unit.stock}` : ""}
           </span>
         </button>,
       );
@@ -523,14 +584,9 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
       <>
         {back}
         <h2>Închid zile · Rezervare la telefon</h2>
-        <p className="note">
-          Alegeți camera și zilele. Apoi fie doar le închideți, fie scrieți cine vine și prețul înțeles la telefon.{" "}
-          <button className="linkish" onClick={() => { setTelPreset(null); setView("tel"); window.scrollTo(0, 0); }}>
-            Sau mai multe camere deodată →
-          </button>
-        </p>
-        <h3>Ce cameră?</h3>
-        {picker}
+        <p className="note">Bifați camera (sau mai multe, ori toată pensiunea) și zilele. Apoi fie doar le închideți, fie scrieți cine vine și prețul înțeles la telefon.</p>
+        <h3>Ce camere? Puteți bifa mai multe</h3>
+        {multiPicker}
 
         <div className="legend big-legend">
           <span>
@@ -588,7 +644,7 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
             <p className="when">
               <b>{rangeText}</b>
               <br />
-              {nDays === 1 ? "o zi" : `${nDays} zile`} · {unit.name}
+              {nDays === 1 ? "o zi" : `${nDays} zile`} · {many ? rooms.map((r) => r.name).join("; ") : unit.name}
             </p>
             {clients.length > 0 && (
               <div className="who">
@@ -612,20 +668,23 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
                   className="big shut"
                   disabled={working}
                   onClick={async () => {
-                    await change([{ t: "blockDays", unitId: unit.id, days: toClose, on: true }], `Închis: ${rangeText}. Pe site aceste zile nu se mai pot rezerva.`);
+                    await change(
+                      closeOps.map((o) => ({ t: "blockDays", unitId: o.id, days: o.days, on: true }) as Op),
+                      `Închis: ${rangeText}${many ? `, ${rooms.length} camere` : ""}. Pe site aceste zile nu se mai pot rezerva.`,
+                    );
                     setSel({ a: null, b: null });
                   }}
                 >
                   🔒 Închide {toClose.length === 1 ? "ziua" : `cele ${toClose.length} zile`}
                 </button>
               )}
-              {toClose.length === nDays && (
+              {allFree && (
                 <button
                   className="big yes"
                   disabled={working}
                   onClick={() => {
                     // The chosen days are the nights: the guest leaves the morning after the last one.
-                    setTelPreset({ unitIds: [unit.id], checkIn: from!, checkOut: addDays(to!, 1) });
+                    setTelPreset({ unitIds: rooms.map((r) => r.id), checkIn: from!, checkOut: addDays(to!, 1) });
                     setSel({ a: null, b: null });
                     setView("tel");
                     window.scrollTo(0, 0);
@@ -639,7 +698,10 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
                   className="big yes"
                   disabled={working}
                   onClick={async () => {
-                    await change([{ t: "blockDays", unitId: unit.id, days: toOpen, on: false }], `Deschis: ${rangeText}. Oaspeții pot rezerva din nou.`);
+                    await change(
+                      openOps.map((o) => ({ t: "blockDays", unitId: o.id, days: o.days, on: false }) as Op),
+                      `Deschis: ${rangeText}. Oaspeții pot rezerva din nou.`,
+                    );
                     setSel({ a: null, b: null });
                   }}
                 >

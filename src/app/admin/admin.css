@@ -200,3 +200,7 @@
 .mrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .mrow input{width:100%;min-width:0}
 .merr{color:var(--red);font-weight:800;font-size:18px}
+
+/* calendar: "the whole guesthouse" next to its name */
+.pgroup .ph{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.pgroup .ph .linkish{font-size:16px}

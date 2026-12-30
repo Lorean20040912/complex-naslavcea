@@ -8,6 +8,8 @@ import { maxPeople, shortName } from "@/lib/units";
 import { openBooking } from "./BookButton";
 import { getBusy, rangeFree } from "./busy";
 
+const OUTDOOR: Record<Locale, string> = { ro: "Corturi, foișor, casă pe roți", ru: "Палатки, беседка, автодом", en: "Tents, gazebo, camper van" };
+
 export function SearchBar({ lang, d, units, properties }: { lang: Locale; d: Dict; units: PublicUnit[]; properties: PublicProperty[] }) {
   const [today, setToday] = useState("");
   const [checkIn, setIn] = useState("");
@@ -27,12 +29,19 @@ export function SearchBar({ lang, d, units, properties }: { lang: Locale; d: Dic
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
-  const maxGuests = Math.max(...units.map(maxPeople));
+  // Rooms of one guesthouse can be taken together, so a group may be as big as the largest guesthouse.
+  const roomsOf = (p: string) => units.filter((u) => u.property === p && u.kind === "house");
+  const maxGuests = Math.max(...units.map(maxPeople), ...properties.map((p) => roomsOf(p.slug).reduce((a, u) => a + u.capacity, 0)));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setMsg("");
     if (!checkIn || !checkOut || checkOut <= checkIn) return;
+    if (unit.startsWith("all:")) {
+      const rooms = roomsOf(unit.slice(4)).map((u) => u.slug);
+      openBooking({ unit: rooms[0], units: rooms, checkIn, checkOut, guests });
+      return;
+    }
     if (unit) {
       openBooking({ unit, checkIn, checkOut, guests });
       return;
@@ -44,6 +53,19 @@ export function SearchBar({ lang, d, units, properties }: { lang: Locale; d: Dic
         if (maxPeople(u) < guests) continue;
         if (rangeFree(await getBusy(u.slug, true), checkIn, checkOut)) {
           openBooking({ unit: u.slug, checkIn, checkOut, guests });
+          return;
+        }
+      }
+      // Too many for one room: free rooms of one guesthouse together, the biggest first.
+      for (const p of properties) {
+        const free: typeof units = [];
+        for (const u of roomsOf(p.slug)) if (rangeFree(await getBusy(u.slug, true), checkIn, checkOut)) free.push(u);
+        free.sort((a, b) => b.capacity - a.capacity);
+        const pick: typeof units = [];
+        for (const u of free) if (pick.reduce((a, x) => a + x.capacity, 0) < guests) pick.push(u);
+        if (pick.length > 1 && pick.reduce((a, x) => a + x.capacity, 0) >= guests) {
+          const order = roomsOf(p.slug).filter((u) => pick.includes(u)).map((u) => u.slug);
+          openBooking({ unit: order[0], units: order, checkIn, checkOut, guests });
           return;
         }
       }
@@ -89,8 +111,13 @@ export function SearchBar({ lang, d, units, properties }: { lang: Locale; d: Dic
           <option value="">{d.search.any}</option>
           {properties.map((p) => (
             <optgroup key={p.slug} label={p.name}>
+              {roomsOf(p.slug).length > 1 && (
+                <option value={`all:${p.slug}`}>
+                  {d.booking.wholeHouse} ({roomsOf(p.slug).length} {d.booking.roomsWord})
+                </option>
+              )}
               {units
-                .filter((u) => u.property === p.slug)
+                .filter((u) => u.property === p.slug && u.kind !== "camping")
                 .map((u) => (
                   <option key={u.slug} value={u.slug}>
                     {shortName(u.name[lang])}
@@ -98,6 +125,17 @@ export function SearchBar({ lang, d, units, properties }: { lang: Locale; d: Dic
                 ))}
             </optgroup>
           ))}
+          {units.some((u) => u.kind === "camping") && (
+            <optgroup label={OUTDOOR[lang]}>
+              {units
+                .filter((u) => u.kind === "camping")
+                .map((u) => (
+                  <option key={u.slug} value={u.slug}>
+                    {shortName(u.name[lang])}
+                  </option>
+                ))}
+            </optgroup>
+          )}
         </select>
       </label>
       <button className="btn" type="submit" disabled={busy}>
