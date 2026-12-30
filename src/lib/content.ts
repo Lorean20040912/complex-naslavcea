@@ -192,10 +192,9 @@ export const SERVICES: Service[] = [
       ru: ["Зал «Каса Маре»: 40 мест", "Зал «Каса Микэ»: 20 мест", "Банкетное меню от хозяев"],
       en: ["„Casa Mare” hall: 40 seats", "„Casa Mică” hall: 20 seats", "Banquet menu by the hosts"],
     },
-    cover: pic("s-mica-1", "Sala „Casa Mică”, cu acoperiș de stuf și masă cu pâine", "Зал «Каса Микэ» с камышовой крышей и столом с хлебом", "The „Casa Mică” hall, with a reed roof and a table with bread"),
+    cover: pic("s-mare-2", "Sala „Casa Mare”, cu covor țesut pe mijloc", "Зал «Каса Маре» с тканой дорожкой посередине", "The „Casa Mare” hall, with a woven runner down the middle"),
     photos: [
       pic("s-mare-1", "Sala „Casa Mare”, cu ștergare și bănci de lemn", "Зал «Каса Маре» с рушниками и деревянными скамьями", "The „Casa Mare” hall, with embroidered towels and wooden benches"),
-      pic("s-mare-2", "Sala „Casa Mare”, cu covor țesut pe mijloc", "Зал «Каса Маре» с тканой дорожкой посередине", "The „Casa Mare” hall, with a woven runner down the middle"),
       pic("s-mare-3", "Colț cu dulap vechi și blide pictate în sala „Casa Mare”", "Уголок со старым шкафом и расписной посудой в зале «Каса Маре»", "A corner with an old cupboard and painted plates in „Casa Mare”"),
       pic("s-mica-2", "Mesele din sala „Casa Mică”, sub acoperișul de stuf", "Столы в зале «Каса Микэ» под камышовой крышей", "The tables of „Casa Mică”, under the reed roof"),
       pic("s-mica-3", "Cuptorul de lut și oalele din sala „Casa Mică”", "Глиняная печь и горшки в зале «Каса Микэ»", "The clay oven and pots in „Casa Mică”"),

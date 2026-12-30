@@ -25,7 +25,6 @@ const HERO = [
   ["s-foisor-1", { ro: "Nistrul văzut din foișor, printre perdele albe", ru: "Днестр из беседки, между белыми занавесками", en: "The Dniester seen from the gazebo, between white curtains" }],
   ["p3-alee-seara", { ro: "Aleea luminată seara, la pensiunea Între Ape și Cer", ru: "Освещённая вечером дорожка в пансионе Între Ape și Cer", en: "The path lit up at night at Între Ape și Cer" }],
   ["s-degust-3", { ro: "Beciul de la Nord, cu masa de degustare", ru: "Северный погреб с дегустационным столом", en: "The North Cellar, with the tasting table" }],
-  ["s-mica-1", { ro: "Sala „Casa Mică”, cu acoperiș de stuf", ru: "Зал «Каса Микэ» с камышовой крышей", en: "The „Casa Mică” hall, with its reed roof" }],
 ] as const;
 
 /** A mix from all four guesthouses and the services, for the gallery band. */
