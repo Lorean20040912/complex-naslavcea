@@ -31,7 +31,7 @@ const en: Dict = {
     ],
     storyTitle: "Our story",
     p1: "In 2004, Victoria Culicova bought a small house in Naslavcea to retreat with her family into nature. During the pandemic years friends began asking to come and stay too, and the house became a family business devoted to rural tourism.",
-    p2: "Today the complex brings together four traditional homesteads, each with its own identity, in one offer of lodging, food, leisure and rest. The project grew with support from the LAG “33 de Vaduri” and the LEADER Fund.",
+    p2: "Today the complex brings together four traditional homesteads, each with its own identity, in one offer of lodging, food, leisure and rest. The project grew with support from the LAG “33 de Vaduri”, the LEADER Fund and the Culture and Tourism Section of the Ocnița District Council.",
     quote: "We change pace. We get to know each other differently. We rediscover Moldova.",
     hostAlt: "The host, Victoria Culicova, in folk costume",
   },
