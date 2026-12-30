@@ -1,7 +1,7 @@
 /** Small simple white icons for the social buttons (drawn here, no outside files). */
 const PATHS: Record<string, string> = {
   // Facebook "f"
-  fb: "M14 8h3V4h-3c-2.8 0-4.5 1.8-4.5 4.6V11H7v4h2.5v8h4v-8h3l.5-4h-3.5V8.8c0-.5.3-.8.5-.8z",
+  fb: "M14 6.5h3v-4h-3c-2.8 0-4.5 1.8-4.5 4.6v2.4H7v4h2.5v8h4v-8h3l.5-4h-3.5V7.3c0-.5.3-.8.5-.8z",
   // Instagram camera
   ig: "M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm0 2a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H7zm5 3.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM17.3 5.6a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2z",
   // speech bubble with handset (WhatsApp)
