@@ -301,3 +301,63 @@ export async function upgradePrices(db: DB) {
   });
   console.log("Prețurile: 600 lei de persoană cu dejun la toate camerele; locul de cort separat.");
 }
+
+/**
+ * The attic, like the tent pitch, has one price all year: 300 lei per place, no breakfast.
+ * Bobul de Aur: 1200 lei per room and night, no breakfast. Once (setting `prices2`).
+ */
+export async function upgradePrices2(db: DB) {
+  const KEY = "prices2", V = "3";
+  const [done] = await db.select().from(s.settings).where(eq(s.settings.key, KEY));
+  if (done?.value === V) return;
+  await db.transaction(async (tx) => {
+    for (const u of await tx.select().from(s.units).where(eq(s.units.kind, "dorm")))
+      await tx.update(s.units).set({ priceSummer: 300, priceWinter: 300, winterFee: 0, breakfastIncluded: false }).where(eq(s.units.id, u.id));
+    for (const u of await tx.select().from(s.units).where(inArray(s.units.slug, ["ba-camera-1", "ba-camera-2"]))) {
+      const fix = (xs: string[], from: string, to: string) => xs.map((x) => (x === from ? to : x));
+      const f = u.features;
+      await tx
+        .update(s.units)
+        .set({
+          priceMode: "per_unit",
+          priceSummer: 1200,
+          priceWinter: 1200,
+          winterFee: 0,
+          breakfastIncluded: false,
+          features: { ro: fix(f.ro, BREAKFAST.ro, NO_BREAKFAST.ro), ru: fix(f.ru, BREAKFAST.ru, NO_BREAKFAST.ru), en: fix(f.en, BREAKFAST.en, NO_BREAKFAST.en) },
+        })
+        .where(eq(s.units.id, u.id));
+    }
+    // A place for a camper van, next to the tents; the price is a placeholder the host sets in the panel.
+    const [camp] = await tx.select().from(s.units).where(eq(s.units.slug, "camping"));
+    const [rv] = await tx.select().from(s.units).where(eq(s.units.slug, "casa-pe-roti"));
+    if (camp && !rv) {
+      const [u] = await tx
+        .insert(s.units)
+        .values({
+          propertyId: camp.propertyId,
+          slug: "casa-pe-roti",
+          kind: "camping",
+          name: t("Loc pentru casa pe roți", "Место для дома на колёсах", "Camper van pitch"),
+          tagline: t("Lângă locurile de cort, în ograda complexului", "Рядом с местами для палаток, во дворе комплекса", "Next to the tent pitches, in the complex's yard"),
+          rooms: t("1 loc pentru casa pe roți", "1 место для дома на колёсах", "1 camper van pitch"),
+          features: list(
+            t("Loc pentru casa dumneavoastră pe roți", "Место для вашего дома на колёсах", "A pitch for your camper van"),
+            t("Baie în curte și bucătărie comună", "Санузел во дворе и общая кухня", "Bathroom in the yard and shared kitchen"),
+            NO_BREAKFAST,
+          ),
+          capacity: camp.capacity,
+          stock: 1,
+          priceMode: "per_unit",
+          priceSummer: camp.priceSummer,
+          priceWinter: camp.priceSummer,
+          breakfastIncluded: false,
+          sort: camp.sort + 1,
+        })
+        .returning();
+      const ph = await tx.select().from(s.photos).where(eq(s.photos.unitId, camp.id));
+      if (ph.length) await tx.insert(s.photos).values(ph.map((p) => ({ unitId: u.id, src: p.src, alt: p.alt, sort: p.sort })));
+    }
+    await tx.insert(s.settings).values({ key: KEY, value: V }).onConflictDoUpdate({ target: s.settings.key, set: { value: V } });
+  });
+}

@@ -330,7 +330,7 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
   if (step === 2) {
     body = (
       <>
-        {unit.kind === "camping" && (
+        {unit.kind === "camping" && unit.stock > 1 && (
           <div className="fld">
             <span>
               {t.tents} ({t.max} {unit.stock})

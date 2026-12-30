@@ -38,6 +38,7 @@ export type AdminUnit = {
   priceSummer: number;
   priceWinter: number;
   winterFee: number;
+  breakfastIncluded: boolean;
   photos: { id: number; src: string; sort: number }[];
 };
 export type AdminData = {
@@ -77,6 +78,7 @@ export async function loadParts(parts: readonly Part[] = PARTS): Promise<Partial
           priceSummer: u.priceSummer,
           priceWinter: u.priceWinter,
           winterFee: u.winterFee,
+          breakfastIncluded: u.breakfastIncluded,
           photos: photos.filter((p) => p.unitId === u.id).map((p) => ({ id: p.id, src: p.src, sort: p.sort })),
         }));
         out.extras = extras.map((x) => ({ id: x.id, name: x.name.ro, price: x.price, mult: x.mult }));

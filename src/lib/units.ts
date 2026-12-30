@@ -1,6 +1,6 @@
 import type { Dict } from "./i18n";
 
-type U = { kind: "house" | "dorm" | "camping"; capacity: number; stock: number; priceMode: "per_person" | "per_unit" };
+type U = { kind: "house" | "dorm" | "camping"; capacity: number; stock: number; priceMode: "per_person" | "per_unit"; breakfastIncluded?: boolean; slug?: string };
 
 /** How many people one booking can bring: a room's places, all free attic places, or every tent full. */
 export const maxPeople = (u: U) => (u.kind === "dorm" ? u.stock : u.kind === "camping" ? u.capacity * u.stock : u.capacity);
@@ -9,6 +9,7 @@ export const maxPeople = (u: U) => (u.kind === "dorm" ? u.stock : u.kind === "ca
 export const shortName = (name: string) => name.split(" · ").pop() ?? name;
 export const houseName = (name: string) => (name.includes(" · ") ? name.split(" · ")[0] : "");
 
-/** "/ cameră / noapte", "/ persoană / noapte" or "/ cort / noapte". */
+/** "/ cameră / noapte", "/ persoană / noapte" or "/ cort / noapte", plus "· cu dejun inclus" where breakfast is in the price. */
 export const perWord = (u: U, d: Dict) =>
-  u.priceMode === "per_person" ? d.houses.perPersonNight : u.kind === "camping" ? d.houses.perTentNight : d.houses.perRoomNight;
+  (u.priceMode === "per_person" ? d.houses.perPersonNight : u.kind === "camping" ? (u.slug === "casa-pe-roti" ? d.houses.perPlaceNight : d.houses.perTentNight) : d.houses.perRoomNight) +
+  (u.breakfastIncluded ? ` ${d.houses.withBreakfast}` : "");

@@ -165,6 +165,8 @@ export type Service = {
   at?: string;
   /** Booked online like a room (camping); the others are asked for by phone or email. */
   unit?: string;
+  /** More bookable units shown next to `unit` (the camper van pitch next to the tents). */
+  also?: string[];
 };
 
 export const SERVICES: Service[] = [
@@ -341,6 +343,7 @@ export const SERVICES: Service[] = [
     short: t("10 locuri de cort în ograda complexului", "10 мест для палаток во дворе комплекса", "10 tent pitches in the complex's yard"),
     at: "beciul-din-stanca",
     unit: "camping",
+    also: ["casa-pe-roti"],
     text: [
       t(
         "Veniți cu cortul și dormiți sub cerul înstelat. Aveți la îndemână baia din curte, bucătăria comună, zona de gătit și grătarul în aer liber.",

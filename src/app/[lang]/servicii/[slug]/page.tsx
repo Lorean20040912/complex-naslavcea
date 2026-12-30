@@ -147,12 +147,14 @@ export default async function ServicePage({ params }: PageProps<"/[lang]/servici
 
 async function Bookable({ s, lang, d }: { s: Service; lang: Locale; d: Dict }) {
   const data = await siteData();
-  const u = data.units.find((x) => x.slug === s.unit);
-  if (!u) return null;
+  const list = [s.unit, ...(s.also ?? [])].map((slug) => data.units.find((x) => x.slug === slug)).filter((x) => x !== undefined);
+  if (!list.length) return null;
   return (
     <>
       <div className="houses one">
-        <RoomCard u={u} lang={lang} d={d} />
+        {list.map((u) => (
+          <RoomCard key={u.slug} u={u} lang={lang} d={d} />
+        ))}
       </div>
       <BookingDialog lang={lang} d={d} data={data} />
     </>

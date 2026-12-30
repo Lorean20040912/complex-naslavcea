@@ -48,6 +48,8 @@ const en: Dict = {
     perPersonNight: "/ person / night",
     perRoomNight: "/ room / night",
     perTentNight: "/ tent / night",
+    perPlaceNight: "/ pitch / night",
+    withBreakfast: "· breakfast included",
     winter: "in the cold season",
     winterFee: "in the cold season +{fee} / room / night",
     from: "from",
