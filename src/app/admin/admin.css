@@ -175,3 +175,12 @@
 .tgsteps .acts{margin-top:0}
 .linkish{border:0;background:none;padding:6px 0;color:var(--okd);text-decoration:underline;font-size:17px;cursor:pointer}
 @media(max-width:480px){.tgsteps > li{padding:62px 14px 16px}.tgsteps > li::before{top:12px;left:14px}}
+
+/* ---- prices: grouped by guesthouse, typed or stepped by 1 leu ---- */
+.pgrp{margin-bottom:6px}
+.pu{display:block;font:700 22px var(--serif);color:var(--dark);margin:14px 0 6px}
+.psub{display:block;color:var(--ink);font-size:17px;font-weight:800}
+.pin{display:flex;align-items:baseline;justify-content:center;gap:6px}
+.pin input{width:100%;max-width:150px;text-align:center;font:700 32px var(--serif);color:var(--dark);border:2px solid var(--goldl);border-radius:8px;padding:6px 4px;background:#fff}
+.pin span{font:700 22px var(--serif);color:var(--dark)}
+.psave{width:100%;margin-top:10px}

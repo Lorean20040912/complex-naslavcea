@@ -338,7 +338,7 @@ export const SERVICES: Service[] = [
   {
     slug: "camping",
     title: t("Camping", "Кемпинг", "Camping"),
-    short: t("10 locuri de cort în ograda pensiunii La Beciul din Stâncă", "10 мест для палаток во дворе пансиона La Beciul din Stâncă", "10 tent pitches in the yard of La Beciul din Stâncă"),
+    short: t("10 locuri de cort în ograda complexului", "10 мест для палаток во дворе комплекса", "10 tent pitches in the complex's yard"),
     at: "beciul-din-stanca",
     unit: "camping",
     text: [

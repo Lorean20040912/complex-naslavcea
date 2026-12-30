@@ -605,44 +605,54 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
   }
 
   if (view === "pret") {
-    const row = (key: string, title: string, sub: string, value: number, step: number, make: (v: number) => Op) => (
-      <div className="rc" key={key}>
-        <b className="n">{title}</b>
-        <div className="pr">
-          <button aria-label={`Scade prețul: ${title}`} disabled={working || value - step < 0} onClick={() => change([make(value - step)], `${title}: ${lei(value - step)}.`)}>
-            −
-          </button>
-          <div>
-            <strong>{lei(value)}</strong>
-            <br />
-            {sub}
-          </div>
-          <button aria-label={`Crește prețul: ${title}`} disabled={working} onClick={() => change([make(value + step)], `${title}: ${lei(value + step)}.`)}>
-            +
-          </button>
-        </div>
-      </div>
-    );
     const per = (u: (typeof data.units)[number]) =>
       u.priceMode === "per_person" ? "de persoană, pe noapte" : u.kind === "camping" ? "de cort, pe noapte" : "de cameră, pe noapte";
     const MULT: Record<string, string> = { per_person_night: "de persoană, pe noapte", per_person: "de persoană", per_stay: "o dată" };
+    const row = (key: string, title: string, sub: string, value: number, make: (v: number) => Op[]) => (
+      <PriceRow key={key} title={title} sub={sub} value={value} working={working} set={(v) => change(make(v), `${title}: ${lei(v)}.`)} />
+    );
+    const camp = active.filter((u) => u.kind === "camping");
+    const rooms = active.filter((u) => u.kind !== "camping");
+    const byHouse = new Map<string, typeof rooms>();
+    for (const u of rooms) {
+      const house = u.name.split(" · ")[0];
+      byHouse.set(house, [...(byHouse.get(house) ?? []), u]);
+    }
+    const unitRows = (u: (typeof data.units)[number], label: string) => (
+      <div key={u.id} className="pgrp">
+        <b className="pu">{label}</b>
+        {row(`${u.id}s`, `${u.name}, vara`, `☀️ Vara · ${per(u)}`, u.priceSummer, (v) => [{ t: "price", unitId: u.id, field: "priceSummer", value: v }])}
+        {row(`${u.id}w`, `${u.name}, iarna`, `❄️ Iarna · ${per(u)}`, u.priceWinter, (v) => [{ t: "price", unitId: u.id, field: "priceWinter", value: v }])}
+        {u.winterFee > 0 &&
+          row(`${u.id}f`, `${u.name}, supliment iarna`, "de cameră, pe noapte", u.winterFee, (v) => [{ t: "price", unitId: u.id, field: "winterFee", value: v }])}
+      </div>
+    );
     body = (
       <>
         {back}
-        {active.map((u) => (
-          <div key={u.id}>
-            <h3>{u.name}</h3>
-            {row(`${u.id}s`, `${u.name}, vara`, per(u), u.priceSummer, 50, (v) => ({ t: "price", unitId: u.id, field: "priceSummer", value: v }))}
-            {row(`${u.id}w`, `${u.name}, iarna`, per(u), u.priceWinter, 50, (v) => ({ t: "price", unitId: u.id, field: "priceWinter", value: v }))}
-            {u.winterFee > 0 &&
-              row(`${u.id}f`, `${u.name}, supliment iarna`, "de cameră, pe noapte", u.winterFee, 50, (v) => ({ t: "price", unitId: u.id, field: "winterFee", value: v }))}
+        <p className="hint">Apăsați − sau + (câte 1 leu) ori scrieți prețul direct în căsuță și apăsați „Salvează”.</p>
+        {[...byHouse].map(([house, list]) => (
+          <div key={house}>
+            <h3>{house}</h3>
+            {list.map((u) => unitRows(u, u.name.split(" · ").slice(1).join(" · ") || u.name))}
           </div>
         ))}
+        {camp.length > 0 && (
+          <>
+            <h3>Loc de cort</h3>
+            {camp.map((u) =>
+              row(`${u.id}c`, u.name, per(u), u.priceSummer, (v) => [
+                { t: "price", unitId: u.id, field: "priceSummer", value: v },
+                { t: "price", unitId: u.id, field: "priceWinter", value: v },
+              ]),
+            )}
+          </>
+        )}
         <h3>Servicii</h3>
-        {data.extras.map((x) => row(`x${x.id}`, x.name, MULT[x.mult], x.price, 10, (v) => ({ t: "extraPrice", id: x.id, value: v })))}
+        {data.extras.map((x) => row(`x${x.id}`, x.name, MULT[x.mult], x.price, (v) => [{ t: "extraPrice", id: x.id, value: v }]))}
         <p>
           Iarna ține de la {fmt("2000-" + (data.settings.winterStart ?? "11-01"))} până la {fmt("2000-" + (data.settings.winterEnd ?? "03-31"))}. O schimbați la „Date de plată și
-          setări”.
+          setări”. Locul de cort are un singur preț, tot anul.
         </p>
         <p>Prețul nou apare imediat pe site. Rezervările deja făcute nu se schimbă.</p>
       </>
@@ -1086,5 +1096,45 @@ function Telegram({ back, say, onChange }: { back: React.ReactNode; say: (m: str
         </button>
       )}
     </>
+  );
+}
+
+/** One price: − and + change it by 1 leu, or the host types it and saves. */
+function PriceRow({ title, sub, value, working, set }: { title: string; sub: string; value: number; working: boolean; set: (v: number) => void }) {
+  const [txt, setTxt] = useState(String(value));
+  const [was, setWas] = useState(value);
+  if (was !== value) {
+    setWas(value);
+    setTxt(String(value));
+  }
+  const typed = Number(txt.replace(/\D/g, ""));
+  const dirty = txt.trim() !== "" && typed !== value;
+  return (
+    <div className="rc">
+      <span className="psub">{sub}</span>
+      <div className="pr">
+        <button aria-label={`Scade cu 1 leu: ${title}`} disabled={working || value < 1} onClick={() => set(value - 1)}>
+          −
+        </button>
+        <label className="pin">
+          <input
+            inputMode="numeric"
+            aria-label={`Prețul: ${title}`}
+            value={txt}
+            onChange={(e) => setTxt(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            onKeyDown={(e) => e.key === "Enter" && dirty && set(typed)}
+          />
+          <span>lei</span>
+        </label>
+        <button aria-label={`Crește cu 1 leu: ${title}`} disabled={working} onClick={() => set(value + 1)}>
+          +
+        </button>
+      </div>
+      {dirty && (
+        <button className="big yes psave" disabled={working} onClick={() => set(typed)}>
+          Salvează {typed} lei
+        </button>
+      )}
+    </div>
   );
 }

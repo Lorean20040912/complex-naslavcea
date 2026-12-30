@@ -153,8 +153,8 @@ export const ROOMS: Room[] = [
 ];
 
 const CAMPING = {
-  name: t("La Beciul din Stâncă · Loc de cort", "La Beciul din Stâncă · Место для палатки", "La Beciul din Stâncă · Tent pitch"),
-  tagline: t("Camping în ograda pensiunii", "Кемпинг во дворе пансиона", "Camping in the guesthouse yard"),
+  name: t("Loc de cort", "Место для палатки", "Tent pitch"),
+  tagline: t("Camping în ograda complexului", "Кемпинг во дворе комплекса", "Camping in the complex's yard"),
   rooms: t("10 locuri de cort", "10 мест для палаток", "10 tent pitches"),
   features: list(
     t("Cortul tău, până la 4 persoane", "Ваша палатка, до 4 человек", "Your own tent, up to 4 people"),
@@ -269,4 +269,35 @@ export async function upgradeCatalog(db: DB) {
     await tx.insert(s.settings).values({ key: "catalog", value: CATALOG }).onConflictDoUpdate({ target: s.settings.key, set: { value: CATALOG } });
   });
   console.log("Catalogul are acum cele 4 pensiuni cu camerele lor.");
+}
+
+/**
+ * The client's prices of December 2026, once (setting `prices`): every room in the four guesthouses
+ * costs 600 lei per person and night, breakfast included; the tent pitch stands on its own, with one price all year.
+ */
+export async function upgradePrices(db: DB) {
+  const KEY = "prices", V = "1";
+  const [done] = await db.select().from(s.settings).where(eq(s.settings.key, KEY));
+  if (done?.value === V) return;
+  await db.transaction(async (tx) => {
+    for (const u of await tx.select().from(s.units).where(eq(s.units.kind, "house"))) {
+      const fix = (xs: string[], from: string, to: string) => xs.map((x) => (x === from ? to : x));
+      const f = u.features;
+      await tx
+        .update(s.units)
+        .set({
+          priceMode: "per_person",
+          priceSummer: 600,
+          priceWinter: 600,
+          winterFee: 0,
+          breakfastIncluded: true,
+          features: { ro: fix(f.ro, NO_BREAKFAST.ro, BREAKFAST.ro), ru: fix(f.ru, NO_BREAKFAST.ru, BREAKFAST.ru), en: fix(f.en, NO_BREAKFAST.en, BREAKFAST.en) },
+        })
+        .where(eq(s.units.id, u.id));
+    }
+    const [c] = await tx.select().from(s.units).where(eq(s.units.slug, "camping"));
+    if (c) await tx.update(s.units).set({ name: CAMPING.name, tagline: CAMPING.tagline, priceWinter: c.priceSummer }).where(eq(s.units.id, c.id));
+    await tx.insert(s.settings).values({ key: KEY, value: V }).onConflictDoUpdate({ target: s.settings.key, set: { value: V } });
+  });
+  console.log("Prețurile: 600 lei de persoană cu dejun la toate camerele; locul de cort separat.");
 }
