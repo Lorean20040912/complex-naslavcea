@@ -28,7 +28,7 @@ const HERO = [
 ] as const;
 
 /** A mix from all four guesthouses and the services, for the gallery band. */
-const ALL_PICS = [...HOUSES, ...SERVICES].flatMap((x) => [x.cover, ...x.photos]);
+const ALL_PICS = [...HOUSES, ...SERVICES].flatMap((x) => (x.cover ? [x.cover, ...x.photos] : x.photos));
 const byName = (name: string) => ALL_PICS.find((p) => p.src === `/img/${name}.webp`)!;
 const GALLERY = [
   "p1-pridvor", "s-foisor-1", "s-degust-2", "p1-casa-mare", "p3-alee-seara", "s-meniu-1",

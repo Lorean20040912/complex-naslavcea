@@ -156,7 +156,8 @@ export type Service = {
   short: T;
   text: T[];
   facts?: TList;
-  cover: Pic;
+  /** Missing while the complex has no photo of its own (a drawn placeholder shows instead). */
+  cover?: Pic;
   photos: Pic[];
   /** Where it is: the guesthouse slug. */
   at?: string;
@@ -356,7 +357,6 @@ export const SERVICES: Service[] = [
     slug: "camping",
     title: t("Camping", "Кемпинг", "Camping"),
     short: t("10 locuri de cort în ograda complexului", "10 мест для палаток во дворе комплекса", "10 tent pitches in the complex's yard"),
-    at: "beciul-din-stanca",
     unit: "camping",
     also: ["casa-pe-roti"],
     text: [
@@ -367,8 +367,8 @@ export const SERVICES: Service[] = [
       ),
     ],
     facts: { ro: ["10 locuri de cort", "Rezervare online"], ru: ["10 мест для палаток", "Онлайн-бронирование"], en: ["10 tent pitches", "Book online"] },
-    cover: pic("p1-gatit", "Vatra de foc și șopronul cu grătar din ogradă", "Костровище и навес с мангалом во дворе", "The fire pit and the barbecue shelter in the yard"),
-    photos: [pic("p1-ograda", "Masă cu flori în ograda pensiunii", "Стол с цветами во дворе пансиона", "A table with flowers in the guesthouse yard")],
+    // No photo until the complex has one of its own camping place.
+    photos: [],
   },
 ];
 

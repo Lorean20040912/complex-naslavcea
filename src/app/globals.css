@@ -777,3 +777,8 @@ dialog[open]::backdrop{animation:mfade .35s ease}
   .df{padding:12px 16px}
   .cal button{height:42px}
 }
+
+/* no photo yet: a tinted box with a thin drawn tent, the same size as a photo */
+.nophoto{width:100%;aspect-ratio:4/3;display:grid;place-items:center;background:var(--tint);color:var(--gold)}
+.band.tint .nophoto{background:#e6e9d8}
+.nophoto svg{width:min(34%,120px);height:auto}

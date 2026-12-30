@@ -152,7 +152,11 @@ export function HouseCard({ h, lang, d, units }: { h: House; lang: Locale; d: Di
 export function ServiceCard({ s, lang, d }: { s: Service; lang: Locale; d: Dict }) {
   return (
     <a className="scard" href={`/${lang}/servicii/${s.slug}`}>
-      <Img src={s.cover.src} alt={s.cover.alt[lang]} sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 25vw" />
+      {s.cover ? (
+        <Img src={s.cover.src} alt={s.cover.alt[lang]} sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 25vw" />
+      ) : (
+        <NoPhoto />
+      )}
       <div className="bd">
         <h3>{s.title[lang]}</h3>
         <p>{s.short[lang]}</p>
@@ -166,7 +170,7 @@ export function ServiceCard({ s, lang, d }: { s: Service; lang: Locale; d: Dict 
 export function RoomCard({ u, lang, d }: { u: PublicUnit; lang: Locale; d: Dict }) {
   return (
     <article className="house">
-      <Slides photos={u.photos.map((p) => ({ src: p.src, alt: p.alt[lang] }))} labels={d.houses} />
+      {u.photos.length ? <Slides photos={u.photos.map((p) => ({ src: p.src, alt: p.alt[lang] }))} labels={d.houses} /> : <NoPhoto />}
       <div className="bd">
         {u.tagline[lang] && <span className="tag">{u.tagline[lang]}</span>}
         <h3>{shortName(u.name[lang])}</h3>
@@ -225,5 +229,16 @@ export function Footer({ lang, d }: { lang: Locale; d: Dict }) {
         </p>
       </div>
     </footer>
+  );
+}
+
+/** Where the complex has no photo of its own yet: a quiet drawn tent instead of a borrowed picture. */
+export function NoPhoto() {
+  return (
+    <div className="nophoto">
+      <svg viewBox="0 0 64 48" aria-hidden="true">
+        <path d="M6 42 32 8l26 34M32 8v34M24 42l8-14 8 14M2 42h60" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+    </div>
   );
 }

@@ -454,3 +454,15 @@ export async function upgradeBath(db: DB) {
     await tx.insert(s.settings).values({ key: KEY, value: V }).onConflictDoUpdate({ target: s.settings.key, set: { value: V } });
   });
 }
+
+/** Camping and the camper van pitch show no photo until the complex has one of its own (setting `campPhotos`, once). */
+export async function upgradeCampPhotos(db: DB) {
+  const KEY = "campPhotos", V = "1";
+  const [done] = await db.select().from(s.settings).where(eq(s.settings.key, KEY));
+  if (done?.value === V) return;
+  await db.transaction(async (tx) => {
+    const ids = (await tx.select({ id: s.units.id }).from(s.units).where(inArray(s.units.slug, ["camping", "casa-pe-roti"]))).map((u) => u.id);
+    if (ids.length) await tx.delete(s.photos).where(inArray(s.photos.unitId, ids));
+    await tx.insert(s.settings).values({ key: KEY, value: V }).onConflictDoUpdate({ target: s.settings.key, set: { value: V } });
+  });
+}

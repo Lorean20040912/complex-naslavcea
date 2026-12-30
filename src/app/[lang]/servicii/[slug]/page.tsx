@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/servicii/[
     title: `${s.title[lang]} · ${d.brand}`,
     description: s.short[lang],
     alternates: { languages: Object.fromEntries(locales.map((l) => [l, `/${l}/servicii/${slug}`])) },
-    openGraph: { images: [s.cover.src] },
+    openGraph: s.cover ? { images: [s.cover.src] } : undefined,
   };
 }
 
@@ -35,7 +35,7 @@ export default async function ServicePage({ params }: PageProps<"/[lang]/servici
   const d = getDict(lang);
   const house = s.at ? houseBySlug(s.at) : undefined;
   const subject = encodeURIComponent(fill(d.services.mailSubject, { s: s.title[lang] }));
-  const photos = [s.cover, ...s.photos];
+  const photos = s.cover ? [s.cover, ...s.photos] : s.photos;
 
   return (
     <>
