@@ -11,6 +11,7 @@ import {
   sync,
   telegramDisconnect,
   telegramFind,
+  telegramPoll,
   telegramRemove,
   telegramStatus,
   telegramTest,
@@ -73,6 +74,8 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
   const [unitId, setUnitId] = useState(initial.units.find((u) => u.active)?.id ?? 0);
   const [month, setMonth] = useState(initial.today.slice(0, 8) + "01");
   const [sel, setSel] = useState<{ a: string | null; b: string | null }>({ a: null, b: null });
+  // Days chosen in the calendar, carried into the phone-booking form.
+  const [telPreset, setTelPreset] = useState<{ unitIds: number[]; checkIn: string; checkOut: string } | null>(null);
   const [undo, setUndo] = useState<{ ops: Op[]; msg: string } | null>(null);
   const [toast, setToast] = useState<{ msg: string; err?: boolean } | null>(null);
   const [ask, setAsk] = useState<{ title: string; text: string; yes: string; fn: () => void } | null>(null);
@@ -370,8 +373,8 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
         <div className="tiles">
           <button onClick={() => go("cal")}>
             <i className="ic" aria-hidden="true">📅</i>
-            <b>Închid sau deschid zile</b>
-            <span>Când o cameră e ocupată sau liberă</span>
+            <b>Închid zile · Rezervare la telefon</b>
+            <span>Când o cameră e ocupată, sau cineva a sunat</span>
           </button>
           <button onClick={() => go("rez")}>
             <i className="ic" aria-hidden="true">📋</i>
@@ -390,9 +393,6 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
           </button>
         </div>
         <div className="acts">
-          <button className="big" onClick={() => go("tel")}>
-            📞 Rezervare la telefon
-          </button>
           <button className="big" onClick={() => go("tg")}>
             📲 Mesaje pe Telegram{tgOn ? " ✓" : ""}
           </button>
@@ -412,13 +412,16 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
   if (view === "tel")
     body = (
       <ManualBooking
+        key={telPreset ? `${telPreset.unitIds.join(",")}-${telPreset.checkIn}-${telPreset.checkOut}` : "new"}
+        preset={telPreset}
         data={data}
         back={back}
         working={working}
         save={async (op) => {
           const ok = await change([op], "Rezervarea a fost salvată.");
           if (ok) {
-            say("Rezervarea a fost salvată. O găsiți la Rezervări.");
+            setTelPreset(null);
+            say("Rezervarea a fost salvată. O găsiți la Rezervări și în calendar.");
             setView("rez");
             window.scrollTo(0, 0);
           }
@@ -519,7 +522,13 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
     body = (
       <>
         {back}
-        <h2>Închid sau deschid zile</h2>
+        <h2>Închid zile · Rezervare la telefon</h2>
+        <p className="note">
+          Alegeți camera și zilele. Apoi fie doar le închideți, fie scrieți cine vine și prețul înțeles la telefon.{" "}
+          <button className="linkish" onClick={() => { setTelPreset(null); setView("tel"); window.scrollTo(0, 0); }}>
+            Sau mai multe camere deodată →
+          </button>
+        </p>
         <h3>Ce cameră?</h3>
         {picker}
 
@@ -608,6 +617,21 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
                   }}
                 >
                   🔒 Închide {toClose.length === 1 ? "ziua" : `cele ${toClose.length} zile`}
+                </button>
+              )}
+              {toClose.length === nDays && (
+                <button
+                  className="big yes"
+                  disabled={working}
+                  onClick={() => {
+                    // The chosen days are the nights: the guest leaves the morning after the last one.
+                    setTelPreset({ unitIds: [unit.id], checkIn: from!, checkOut: addDays(to!, 1) });
+                    setSel({ a: null, b: null });
+                    setView("tel");
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  📞 Vine cineva care a sunat: scriu cine și prețul
                 </button>
               )}
               {toOpen.length > 0 && (
@@ -999,6 +1023,26 @@ function Telegram({ back, say, onChange }: { back: React.ReactNode; say: (m: str
       .catch(() => sayRef.current("Nu am putut citi starea. Verificați internetul.", true));
   }, []);
 
+  // While this page is open, whoever presses "Start" in the bot is added on its own, within a few seconds.
+  const hasBot = !!st?.bot;
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  });
+  useEffect(() => {
+    if (!hasBot) return;
+    const t = setInterval(async () => {
+      if (document.visibilityState !== "visible") return;
+      const r = await telegramPoll().catch(() => null);
+      if (r?.added.length) {
+        setSt(r.status);
+        onChangeRef.current(r.status);
+        sayRef.current(`Gata! ${r.added.join(", ")} va primi mesajele. Uitați-vă în Telegram.`);
+      }
+    }, 6000);
+    return () => clearInterval(t);
+  }, [hasBot]);
+
   const run = async (p: () => Promise<TgResult>) => {
     if (busy) return;
     setBusy(true);
@@ -1103,14 +1147,25 @@ function Telegram({ back, say, onChange }: { back: React.ReactNode; say: (m: str
         <li className={st.chats.length ? "done" : ""}>
           <b>Apăsați „Start” în bot</b>
           <span className="hint">
-            Deschideți botul, apăsați butonul „Start” de jos, apoi întoarceți-vă aici și apăsați „Am apăsat Start”. Și altcineva din familie poate
-            primi mesajele: trimiteți-i linkul botului, să apese „Start”, apoi apăsați din nou butonul de aici.
+            Deschideți botul și apăsați butonul „Start” de jos (dacă nu îl vedeți, scrieți-i <b>/start</b>). Cât timp pagina aceasta e deschisă,
+            persoana apare singură în listă în câteva secunde. Și altcineva din familie poate primi mesajele: trimiteți-i linkul botului, să
+            apese „Start” sau să scrie /start. Va fi adăugat și singur, cel târziu la prima rezervare nouă.
           </span>
           {st.bot ? (
             <div className="acts">
               <a className="big" href={st.link} target="_blank" rel="noopener">
                 Deschide @{st.bot}
               </a>
+              <button
+                className="big"
+                onClick={() => {
+                  const url = `https://t.me/${st.bot}`;
+                  if (navigator.share) navigator.share({ title: "Rezervări Naslavcea", text: "Apăsați „Start” în acest bot ca să primiți rezervările:", url }).catch(() => {});
+                  else navigator.clipboard?.writeText(url).then(() => say("Linkul botului e copiat. Trimiteți-l pe Viber sau Telegram."));
+                }}
+              >
+                Trimite linkul altcuiva
+              </button>
               <button className="big yes" disabled={busy} onClick={() => run(telegramFind)}>
                 {busy ? "Caut…" : "Am apăsat Start"}
               </button>

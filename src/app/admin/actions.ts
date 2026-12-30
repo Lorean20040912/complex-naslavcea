@@ -97,6 +97,13 @@ export async function telegramFind(): Promise<TgResult> {
   return { ok: true, status: r.status, msg: `Gata! ${r.added.map((c) => c.name).join(", ")} va primi mesajele. Uitați-vă în Telegram.` };
 }
 
+/** The Telegram page asks every few seconds: whoever pressed "Start" meanwhile is added on its own. */
+export async function telegramPoll(): Promise<{ status: TgStatus; added: string[] } | null> {
+  if (!(await currentAdmin())) return null;
+  const r = await tgFindChats();
+  return r.ok ? { status: r.status, added: r.added.map((c) => c.name) } : null;
+}
+
 export async function telegramTest(): Promise<TgResult> {
   await requireAdmin();
   const n = await tgTest();

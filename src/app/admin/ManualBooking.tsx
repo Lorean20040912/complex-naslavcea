@@ -13,13 +13,27 @@ const OTHER = "Corturi, foișor, casă pe roți";
  * A stay agreed by phone: the host ticks the rooms, writes the days, who comes and the price they agreed on
  * (it may differ from the site's). It is saved as confirmed, takes the days off the site, and shows with the other bookings.
  */
-export function ManualBooking({ data, back, working, save }: { data: AdminData; back: React.ReactNode; working: boolean; save: (op: Op) => Promise<boolean> }) {
+export function ManualBooking({
+  data,
+  back,
+  working,
+  save,
+  preset,
+}: {
+  data: AdminData;
+  back: React.ReactNode;
+  working: boolean;
+  save: (op: Op) => Promise<boolean>;
+  /** Room and days already chosen in the calendar. */
+  preset?: { unitIds: number[]; checkIn: string; checkOut: string } | null;
+}) {
   const units = data.units.filter((u) => u.active);
   const groups = [...new Set(units.map((u) => houseName(u.name) || OTHER))].sort((a, b) => Number(a === OTHER) - Number(b === OTHER));
-  const [house, setHouse] = useState(groups[0] ?? "");
-  const [ids, setIds] = useState<number[]>([]);
-  const [from, setFrom] = useState(data.today);
-  const [to, setTo] = useState(addDays(data.today, 1));
+  const first = preset && units.find((u) => u.id === preset.unitIds[0]);
+  const [house, setHouse] = useState(first ? houseName(first.name) || OTHER : (groups[0] ?? ""));
+  const [ids, setIds] = useState<number[]>(preset?.unitIds ?? []);
+  const [from, setFrom] = useState(preset?.checkIn ?? data.today);
+  const [to, setTo] = useState(preset?.checkOut ?? addDays(data.today, 1));
   const [guests, setGuests] = useState("2");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");

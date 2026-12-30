@@ -74,6 +74,8 @@ async function target(): Promise<{ token: string; chats: number[] }> {
  * Returns how many got it (0 when Telegram is not connected: the text then goes to the server log).
  */
 export async function sendTelegram(html: string, button?: { text: string; url: string }): Promise<number> {
+  // Someone who pressed "Start" in the bot since the last look gets this message too, without anyone pressing anything in the panel.
+  if ((await read()).token) await tgFindChats().catch(() => null);
   const { token, chats } = await target();
   if (!token || !chats.length) {
     console.log("[telegram, neconfigurat]\n" + html.replace(/<[^>]+>/g, ""));
@@ -133,13 +135,29 @@ export async function tgFindChats(): Promise<{ ok: true; added: TgChat[]; status
   if (!st.token) return { ok: false, error: "Întâi puneți cheia botului (pasul 1)." };
   type Update = { update_id: number; message?: { text?: string; chat: { id: number; type: string; first_name?: string; last_name?: string; username?: string } } };
   const up = await call<Update[]>(st.token, "getUpdates", { timeout: 0, allowed_updates: ["message"] });
-  if (!up.ok) return { ok: false, error: "Nu am putut vorbi cu Telegram. Reîncercați peste un minut." };
+  if (!up.ok)
+    return {
+      ok: false,
+      error:
+        up.error_code === 409
+          ? "Același bot e folosit și de alt program sau site, care îi citește mesajele înaintea noastră. Faceți un bot nou la @BotFather doar pentru acest site și puneți cheia lui la pasul 1."
+          : "Nu am putut vorbi cu Telegram. Reîncercați peste un minut.",
+    };
   const chats = [...st.chats];
   const added: TgChat[] = [];
+  const hinted = new Set<number>();
   for (const u of up.result) {
     const m = u.message;
-    if (!m || m.chat.type !== "private" || !m.text?.startsWith("/start")) continue;
+    if (!m || m.chat.type !== "private") continue;
     if (chats.some((c) => c.id === m.chat.id)) continue;
+    if (!m.text?.trim().toLowerCase().startsWith("/start")) {
+      // Wrote something else (for example "salut") without pressing Start: tell them what to do.
+      if (!hinted.has(m.chat.id)) {
+        hinted.add(m.chat.id);
+        await call(st.token, "sendMessage", { chat_id: m.chat.id, text: "Ca să primiți mesajele despre rezervări, apăsați aici: /start" });
+      }
+      continue;
+    }
     const name = [m.chat.first_name, m.chat.last_name].filter(Boolean).join(" ") || (m.chat.username ? "@" + m.chat.username : "Telegram");
     const c = { id: m.chat.id, name };
     chats.push(c);
