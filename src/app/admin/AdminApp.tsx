@@ -290,7 +290,22 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
     return `Plătește la sosire: ${lei(b.total)}`;
   };
 
-  const card = (b: AdminBooking) => {
+  /** Money received for rooms booked together, spread over the rooms in proportion to their price. */
+  const spread = (members: AdminBooking[], paid: number) => {
+    const sum = members.reduce((a, x) => a + x.total, 0);
+    const parts = members.map((x) => (sum ? Math.floor((paid * x.total) / sum) : Math.floor(paid / members.length)));
+    parts[0] += paid - parts.reduce((a, x) => a + x, 0);
+    return parts;
+  };
+
+  const card = (one: AdminBooking) => {
+    // Rooms booked together are one booking for the host: one card, one total, one advance, one rest; every button acts on all of them.
+    const members = one.groupCode
+      ? data.bookings.filter((x) => x.groupCode === one.groupCode).sort((x, y) => unitName(x.unitId).localeCompare(unitName(y.unitId), "ro", { numeric: true }))
+      : [one];
+    const sum = (k: "total" | "amountPaid" | "amountDue" | "guests") => members.reduce((a, x) => a + x[k], 0);
+    const b: AdminBooking = members.length > 1 ? { ...one, total: sum("total"), amountPaid: sum("amountPaid"), amountDue: sum("amountDue"), guests: sum("guests") } : one;
+    const all = (status: AdminBooking["status"], paid: (x: AdminBooking) => number): Op[] => members.map((x) => ({ t: "status", id: x.id, status, amountPaid: paid(x) }));
     const n = nightsBetween(b.checkIn, b.checkOut);
     const holding = HOLDING.includes(b.status);
     const tel = b.phone.replace(/[^+\d]/g, "");
@@ -300,7 +315,9 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
         <b className="n">{b.name}</b>
         <p>
           <b>
-            {unitName(b.unitId)}
+            {members.length > 1
+              ? `${houseName(unitName(b.unitId)) || ""} · ${members.length} camere: ${members.map((x) => shortName(unitName(x.unitId))).join(", ")}`
+              : unitName(b.unitId)}
             {b.quantity > 1 ? ` × ${b.quantity}` : ""}
           </b>
           , {b.guests} {b.guests > 1 ? "persoane" : "persoană"}
@@ -313,12 +330,6 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
         {b.phone && <p>Telefon: {b.phone}</p>}
         {b.email && <p>Email: {b.email}</p>}
         {b.message && <p>Mesaj: {b.message}</p>}
-        {b.groupCode && (
-          <p className="grp">
-            🔗 Rezervată împreună cu {data.bookings.filter((x) => x.groupCode === b.groupCode && x.id !== b.id).map((x) => shortName(unitName(x.unitId))).join(", ")}. Toate camerele:{" "}
-            {lei(data.bookings.filter((x) => x.groupCode === b.groupCode).reduce((a, x) => a + x.total, 0))}
-          </p>
-        )}
         {b.code.startsWith("TEL-") && <p className="grp">Rezervare scrisă de dumneavoastră · {SOURCES[b.source as Source] ?? SOURCES.telefon}</p>}
         <p className="note">Cod: {b.code}</p>
         {holding && (
@@ -330,10 +341,10 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
                 onClick={() =>
                   b.payMethod === "sepa"
                     ? change(
-                        [{ t: "status", id: b.id, status: b.amountDue >= b.total ? "paid" : "confirmed", amountPaid: b.amountDue }],
+                        all(b.amountDue >= b.total ? "paid" : "confirmed", (x) => x.amountDue),
                         "Rezervarea e confirmată, banii sunt notați." + (b.email ? " ✉️ Clientul primește un email peste 3 minute." : ""),
                       )
-                    : change([{ t: "status", id: b.id, status: "confirmed", amountPaid: b.amountPaid }], "Rezervarea e confirmată." + (b.email ? " ✉️ Clientul primește un email peste 3 minute." : ""))
+                    : change(all("confirmed", (x) => x.amountPaid), "Rezervarea e confirmată." + (b.email ? " ✉️ Clientul primește un email peste 3 minute." : ""))
                 }
               >
                 {b.payMethod === "sepa" ? "Au venit banii, confirmă" : "Confirmă"}
@@ -343,9 +354,29 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
               <button
                 className="big yes"
                 disabled={working}
-                onClick={() => change([{ t: "status", id: b.id, status: "paid", amountPaid: b.total }], `${b.name} a plătit tot.` + (b.email ? " ✉️ Clientul primește un email peste 3 minute." : ""))}
+                onClick={() => change(all("paid", (x) => x.total), `${b.name} a plătit tot.` + (b.email ? " ✉️ Clientul primește un email peste 3 minute." : ""))}
               >
                 A plătit tot
+              </button>
+            )}
+            {b.status !== "pending" && b.amountPaid < b.total && (
+              <button
+                className="big"
+                disabled={working}
+                onClick={() => {
+                  const raw = window.prompt(`Cât a dat în total până acum, în lei? (din ${b.total})`, String(b.amountPaid || ""));
+                  if (raw === null) return;
+                  const v = Math.round(Number(raw.replace(/\s/g, "")));
+                  if (!Number.isFinite(v) || v < 0) return say("Scrieți o sumă în lei, de exemplu 2000.", true);
+                  const paid = Math.min(v, b.total);
+                  const parts = spread(members, paid);
+                  change(
+                    members.map((x, i) => ({ t: "status", id: x.id, status: paid >= b.total ? "paid" : "confirmed", amountPaid: Math.min(parts[i], x.total) }) as Op),
+                    `Notat: a dat ${lei(paid)}. Rămâne ${lei(b.total - paid)}.`,
+                  );
+                }}
+              >
+                Notez avansul primit
               </button>
             )}
             {tel && (
@@ -363,7 +394,7 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
                   yes: b.status === "pending" ? "Da, refuz" : "Da, anulez",
                   fn: () =>
                     change(
-                      [{ t: "status", id: b.id, status: b.status === "pending" ? "refused" : "cancelled", amountPaid: b.amountPaid }],
+                      all(b.status === "pending" ? "refused" : "cancelled", (x) => x.amountPaid),
                       (b.status === "pending" ? "Rezervarea a fost refuzată." : "Rezervarea a fost anulată.") + (b.email ? " ✉️ Clientul primește un email peste 3 minute." : ""),
                     ),
                 })
@@ -381,6 +412,7 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
   const newCount = data.bookings.filter((b) => !b.seen).length;
   const upcoming = data.bookings
     .filter((b) => (b.status === "confirmed" || b.status === "paid") && b.checkOut > data.today && b.checkIn <= addDays(data.today, 30))
+    .filter((b, i, list) => !b.groupCode || list.findIndex((x) => x.groupCode === b.groupCode) === i)
     .slice(0, 4);
 
   let body: React.ReactNode = null;
@@ -481,6 +513,8 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
     );
 
   if (view === "rez") {
+    // One entry per booking: rooms booked together show once.
+    const firsts = (list: AdminBooking[]) => list.filter((b) => !b.groupCode || list.find((x) => x.groupCode === b.groupCode) === b);
     const live = data.bookings.filter((b) => b.checkOut >= data.today);
     const pending = live.filter((b) => b.status === "pending");
     const ok = live.filter((b) => b.status === "confirmed" || b.status === "paid");
@@ -494,7 +528,9 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
         {ok.length > 0 && (
           <div className="mmoney" aria-label="Banii pentru cei care urmează să vină">
             <div>
-              <span>Urmează să vină: {ok.length} {ok.length > 1 ? "rezervări" : "rezervare"}</span>
+              <span>
+                Urmează să vină: {firsts(ok).length} {firsts(ok).length > 1 ? "rezervări" : "rezervare"}
+              </span>
               <b>{lei(ok.reduce((a, b) => a + b.total, 0))}</b>
             </div>
             <div>
@@ -508,13 +544,13 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
           </div>
         )}
         <h3>Așteaptă răspunsul dumneavoastră</h3>
-        {pending.length ? pending.map(card) : <p>Nu e nimic de confirmat.</p>}
+        {pending.length ? firsts(pending).map(card) : <p>Nu e nimic de confirmat.</p>}
         <h3>Urmează să vină</h3>
-        {ok.length ? ok.map(card) : <p>Deocamdată nu vine nimeni.</p>}
+        {ok.length ? firsts(ok).map(card) : <p>Deocamdată nu vine nimeni.</p>}
         {closed.length > 0 && (
           <>
             <h3>Refuzate sau anulate de curând</h3>
-            {closed.map(card)}
+            {firsts(closed).map(card)}
           </>
         )}
       </>

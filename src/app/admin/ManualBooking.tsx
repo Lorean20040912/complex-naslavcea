@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { AdminData, Op } from "@/lib/admin";
-import { addDays, nightsBetween } from "@/lib/dates";
+import { addDays, eachNight, nightsBetween, parseDay } from "@/lib/dates";
 import { quote, quoteMany, splitGuests } from "@/lib/pricing";
 import { houseName, shortName } from "@/lib/units";
 import { SOURCES, type Source } from "@/lib/sources";
@@ -148,17 +148,7 @@ export function ManualBooking({
       )}
 
       <h3>2. Când</h3>
-      <div className="mrow">
-        <label className="fld2">
-          Vine
-          <input type="date" value={from} min={addDays(data.today, -60)} onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <label className="fld2">
-          Pleacă
-          <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
-        </label>
-      </div>
-      {nights > 0 && <p className="note">{nights} {nights > 1 ? "nopți" : "noapte"}</p>}
+      <BigDates data={data} unitIds={ids} from={from} to={to} set={(a, b) => { setFrom(a); setTo(b); }} />
 
       <h3>3. Cine</h3>
       <label className="fld2">
@@ -217,5 +207,110 @@ export function ManualBooking({
         Salvează rezervarea
       </button>
     </>
+  );
+}
+
+const MON = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"];
+const WD = ["duminică", "luni", "marți", "miercuri", "joi", "vineri", "sâmbătă"];
+const longDay = (d: string) => {
+  const x = parseDay(d);
+  return `${WD[x.getUTCDay()]}, ${x.getUTCDate()} ${MON[x.getUTCMonth()]}`;
+};
+
+/**
+ * A big calendar for the stay: tap the day they come, then the day they leave.
+ * The nights already taken in the ticked rooms are marked, so a double booking shows at once.
+ */
+function BigDates({ data, unitIds, from, to, set }: { data: AdminData; unitIds: number[]; from: string; to: string; set: (from: string, to: string) => void }) {
+  const [month, setMonth] = useState(from.slice(0, 8) + "01");
+  const [picking, setPicking] = useState<"from" | "to">("from");
+  const taken = new Set<string>();
+  for (const b of data.bookings)
+    if (unitIds.includes(b.unitId) && ["pending", "confirmed", "paid"].includes(b.status)) for (const d of eachNight(b.checkIn, b.checkOut)) taken.add(d);
+  for (const b of data.blocked) if (unitIds.includes(b.unitId)) taken.add(b.day);
+
+  const first = parseDay(month);
+  const pad = (first.getUTCDay() + 6) % 7;
+  const days = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const shift = (k: number) => new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + k, 1)).toISOString().slice(0, 10);
+  const name = (m: string) => MON[parseDay(m).getUTCMonth()];
+  const nights = to > from ? nightsBetween(from, to) : 0;
+
+  const tap = (d: string) => {
+    if (picking === "from" || d <= from) {
+      set(d, addDays(d, 1));
+      setPicking("to");
+    } else {
+      set(from, d);
+      setPicking("from");
+    }
+  };
+
+  const cells: React.ReactNode[] = [];
+  for (let i = 0; i < pad; i++) cells.push(<span key={"p" + i} />);
+  for (let n = 1; n <= days; n++) {
+    const d = addDays(month, n - 1);
+    const stay = d >= from && d < to;
+    const busy = taken.has(d);
+    const cls = d === from || d === to ? "sel" : stay ? "sel" : busy ? "bk" : "free";
+    cells.push(
+      <button key={d} type="button" className={`d ${cls}${busy ? " taken" : ""}`} disabled={d < addDays(data.today, -60)} onClick={() => tap(d)} aria-pressed={stay || d === to}>
+        <span className="num">{n}</span>
+        <span className="st" aria-hidden="true">
+          {d === from ? "vine" : d === to ? "pleacă" : busy ? "👤" : ""}
+        </span>
+      </button>,
+    );
+  }
+  const clash = eachNight(from, to).some((d) => taken.has(d));
+
+  return (
+    <div className="mdates">
+      <p className="howto">
+        {picking === "from" ? (
+          <>
+            <b>Apăsați ziua când vine</b>, apoi ziua când pleacă.
+          </>
+        ) : (
+          <>
+            Acum <b>apăsați ziua când pleacă</b>.
+          </>
+        )}
+      </p>
+      <div className="calh">
+        <button type="button" aria-label={`Luna ${name(shift(-1))}`} onClick={() => setMonth(shift(-1))}>
+          ‹ <small>{name(shift(-1))}</small>
+        </button>
+        <b>
+          {name(month)[0].toUpperCase() + name(month).slice(1)} {first.getUTCFullYear()}
+        </b>
+        <button type="button" aria-label={`Luna ${name(shift(1))}`} onClick={() => setMonth(shift(1))}>
+          <small>{name(shift(1))}</small> ›
+        </button>
+      </div>
+      <div className="cal">
+        {["Lu", "Ma", "Mi", "Jo", "Vi", "Sâ", "Du"].map((w) => (
+          <span key={w} className="w">
+            {w}
+          </span>
+        ))}
+        {cells}
+      </div>
+      <div className="mmoney">
+        <div>
+          <span>Vine</span>
+          <b>{longDay(from)}</b>
+        </div>
+        <div>
+          <span>Pleacă</span>
+          <b>{longDay(to)}</b>
+        </div>
+        <div>
+          <span>Nopți</span>
+          <b>{nights}</b>
+        </div>
+      </div>
+      {clash && unitIds.length > 0 && <p className="merr">În unele din aceste nopți camera e deja ocupată (👤). Alegeți alte zile sau altă cameră.</p>}
+    </div>
   );
 }
