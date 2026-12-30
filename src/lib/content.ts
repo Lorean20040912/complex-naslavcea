@@ -338,6 +338,7 @@ export const SERVICES: Service[] = [
     title: t("Foișor panoramic", "Панорамная беседка", "Panoramic gazebo"),
     short: t("40 de locuri, cu vedere spre Nistru", "40 мест с видом на Днестр", "40 seats, overlooking the Dniester"),
     at: "intre-ape-si-cer",
+    unit: "foisor",
     text: [
       t(
         "Foișorul de la pensiunea Între Ape și Cer are 40 de locuri și privește spre Nistru. E locul pentru mese în aer liber, dimineți cu cafea și apusuri de neuitat.",

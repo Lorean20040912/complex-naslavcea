@@ -8,7 +8,7 @@ import { migrate } from "drizzle-orm/libsql/migrator";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import * as s from "./schema";
-import { seedIfEmpty, upgradeCatalog, upgradePrices, upgradePrices2, upgradeRooms3 } from "./seed-data";
+import { seedIfEmpty, upgradeCatalog, upgradePrices, upgradePrices2, upgradeRooms3, upgradeFoisor } from "./seed-data";
 
 export async function setupDatabase() {
   const url = process.env.DATABASE_URL ?? "file:data/site.db";
@@ -22,6 +22,7 @@ export async function setupDatabase() {
     await upgradePrices(db);
     await upgradePrices2(db);
     await upgradeRooms3(db);
+    await upgradeFoisor(db);
     // Bookings made before personal links existed get their secret key now.
     await client.execute("UPDATE bookings SET access_key = lower(hex(randomblob(16))) WHERE access_key = ''");
     await client.execute("UPDATE bookings SET email = lower(trim(email)) WHERE email <> lower(trim(email))");

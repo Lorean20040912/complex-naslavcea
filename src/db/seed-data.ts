@@ -36,9 +36,11 @@ const BEDS = {
   singleLejanca: t("1 pat de o persoană și o lejancă de 2 locuri", "1 односпальная кровать и лежанка на 2 места", "1 single bed and a traditional stove-bed for 2"),
   doubleSingle: t("1 pat matrimonial și 1 pat de o persoană", "1 двуспальная и 1 односпальная кровать", "1 double bed and 1 single bed"),
   doubleStove: t("1 pat matrimonial și loc pe cuptor", "1 двуспальная кровать и место на печи", "1 double bed and a place on the traditional stove"),
+  doubleSofa: t("1 pat matrimonial și o canapea", "1 двуспальная кровать и диван", "1 double bed and a sofa"),
   twoDouble: t("2 paturi matrimoniale", "2 двуспальные кровати", "2 double beds"),
   fourSingle: t("4 paturi de o persoană", "4 односпальные кровати", "4 single beds"),
   nineSofas: t("9 canapele de o persoană", "9 односпальных диванов", "9 single sofa beds"),
+  atticSofas: t("3 canapele duble și 3 canapele de o persoană", "3 двуспальных и 3 односпальных дивана", "3 double and 3 single sofa beds"),
 };
 
 const places = (n: number) => t(`${n} locuri`, `${n} ${n < 5 ? "места" : "мест"}`, `sleeps ${n}`);
@@ -117,7 +119,7 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    prop: "intre-ape-si-cer", slug: "ac-camera-1", room: room(1), beds: BEDS.double, capacity: 2, priceMode: "per_unit", price: 1000, winter: 1200, breakfast: true,
+    prop: "intre-ape-si-cer", slug: "ac-camera-1", room: room(1), beds: BEDS.doubleSofa, capacity: 3, priceMode: "per_unit", price: 1000, winter: 1200, breakfast: true,
     extra: [BATH_TWO], sort: 31,
     photos: [["p3-camera-1", "Pat matrimonial din lemn între scoarțe cu trandafiri", "Деревянная двуспальная кровать между коврами с розами", "A wooden double bed between rose-patterned rugs"]],
   },
@@ -129,7 +131,7 @@ export const ROOMS: Room[] = [
   {
     prop: "intre-ape-si-cer", slug: "ac-podul-rural", kind: "dorm", room: t("Podul rural", "Сельский чердак", "The Rural Attic"),
     tagline: t("Mansardă pentru grupuri, cu plata pe loc", "Мансарда для групп, оплата за место", "An attic for groups, paid per place"),
-    beds: BEDS.nineSofas, capacity: 9, stock: 9, priceMode: "per_person", price: 300, winter: 300, breakfast: false, extra: [BATH], sort: 33,
+    beds: BEDS.atticSofas, capacity: 9, stock: 9, priceMode: "per_person", price: 300, winter: 300, breakfast: false, extra: [BATH], sort: 33,
     photos: [
       ["p3-pod-1", "Podul de sub acoperiș, cu paturi albe de-a lungul pereților", "Чердак под крышей: белые постели вдоль стен", "The attic under the roof, with white beds along the walls"],
       ["p3-pod-2", "Culoarul din pod, cu preș vărgat între paturi", "Проход на чердаке с полосатой дорожкой между постелями", "The attic aisle, with a striped runner between the beds"],
@@ -372,7 +374,7 @@ export async function upgradePrices2(db: DB) {
  * room 1 sleeps 3 (a double bed and a place on the stove), room 3 sleeps 4 (2 double beds), room 4 sleeps 2 (1 double bed).
  */
 export async function upgradeRooms3(db: DB) {
-  const KEY = "rooms3", V = "2";
+  const KEY = "rooms3", V = "4";
   const [done] = await db.select().from(s.settings).where(eq(s.settings.key, KEY));
   if (done?.value === V) return;
   const beds = Object.values(BEDS);
@@ -380,6 +382,8 @@ export async function upgradeRooms3(db: DB) {
     ["ps-camera-1", 3, BEDS.doubleStove],
     ["ps-camera-3", 4, BEDS.twoDouble],
     ["ps-camera-4", 2, BEDS.double],
+    ["ac-camera-1", 3, BEDS.doubleSofa],
+    ["ac-podul-rural", 9, BEDS.atticSofas],
   ];
   await db.transaction(async (tx) => {
     for (const [slug, capacity, bed] of plan) {
@@ -390,6 +394,47 @@ export async function upgradeRooms3(db: DB) {
         .update(s.units)
         .set({ capacity, rooms: join(places(capacity), bed), features: { ro: fix(u.features.ro, "ro"), ru: fix(u.features.ru, "ru"), en: fix(u.features.en, "en") } })
         .where(eq(s.units.id, u.id));
+    }
+    await tx.insert(s.settings).values({ key: KEY, value: V }).onConflictDoUpdate({ target: s.settings.key, set: { value: V } });
+  });
+}
+
+/** The panoramic gazebo of Între Ape și Cer, booked on its own by the day; a placeholder price the host sets (setting `foisor`, once). */
+export async function upgradeFoisor(db: DB) {
+  const KEY = "foisor", V = "1";
+  const [done] = await db.select().from(s.settings).where(eq(s.settings.key, KEY));
+  if (done?.value === V) return;
+  await db.transaction(async (tx) => {
+    const [p] = await tx.select().from(s.properties).where(eq(s.properties.slug, "intre-ape-si-cer"));
+    const [have] = await tx.select().from(s.units).where(eq(s.units.slug, "foisor"));
+    if (p && !have) {
+      const [u] = await tx
+        .insert(s.units)
+        .values({
+          propertyId: p.id,
+          slug: "foisor",
+          kind: "camping",
+          name: t("Foișor panoramic", "Панорамная беседка", "Panoramic gazebo"),
+          tagline: t("40 de locuri, cu vedere spre Nistru", "40 мест с видом на Днестр", "40 seats, overlooking the Dniester"),
+          rooms: t("40 de locuri la mese", "40 мест за столами", "40 seats at the tables"),
+          features: list(
+            t("Pentru mese în aer liber, aniversări și întâlniri", "Для обедов на воздухе, юбилеев и встреч", "For outdoor meals, celebrations and gatherings"),
+            t("Vedere spre Nistru", "Вид на Днестр", "View over the Dniester"),
+          ),
+          capacity: 40,
+          stock: 1,
+          priceMode: "per_unit",
+          priceSummer: 1000,
+          priceWinter: 1000,
+          breakfastIncluded: false,
+          sort: 34,
+        })
+        .returning();
+      const pics: Photo[] = [
+        ["s-foisor-2", "Foișorul cu mese lungi și perdele albe", "Беседка с длинными столами и белыми занавесками", "The gazebo with long tables and white curtains"],
+        ["s-foisor-6", "Terasa cu balustradă de lemn deasupra văii", "Терраса с деревянными перилами над долиной", "The terrace with a wooden railing above the valley"],
+      ];
+      await tx.insert(s.photos).values(pics.map(([src, ro, ru, en], i) => ({ unitId: u.id, src: `/img/${src}.webp`, alt: t(ro, ru, en), sort: i + 1 })));
     }
     await tx.insert(s.settings).values({ key: KEY, value: V }).onConflictDoUpdate({ target: s.settings.key, set: { value: V } });
   });

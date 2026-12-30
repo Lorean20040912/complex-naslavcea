@@ -48,6 +48,7 @@ const ru: Dict = {
     perPersonNight: "/ человек / ночь",
     perRoomNight: "/ комната / ночь",
     perTentNight: "/ палатка / ночь",
+    perDay: "/ день",
     perPlaceNight: "/ место / ночь",
     noBreakfast: "· без завтрака",
     withBreakfast: "· с завтраком",

@@ -606,7 +606,7 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
 
   if (view === "pret") {
     const per = (u: (typeof data.units)[number]) =>
-      (u.priceMode === "per_person" ? "de persoană, pe noapte" : u.kind === "camping" ? (u.name.includes("roți") ? "de loc, pe noapte" : "de cort, pe noapte") : "de cameră, pe noapte") +
+      (u.priceMode === "per_person" ? "de persoană, pe noapte" : u.kind === "camping" ? (u.name.includes("roți") ? "de loc, pe noapte" : u.name.startsWith("Foișor") ? "pe zi" : "de cort, pe noapte") : "de cameră, pe noapte") +
       (u.breakfastIncluded ? ", cu dejun inclus" : u.kind !== "camping" ? ", fără dejun" : "");
     const MULT: Record<string, string> = { per_person_night: "de persoană, pe noapte", per_person: "de persoană", per_stay: "o dată" };
     const row = (key: string, title: string, sub: string, value: number, make: (v: number) => Op[]) => (
@@ -640,7 +640,7 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
         ))}
         {camp.length > 0 && (
           <>
-            <h3>Podul rural, cort și casă pe roți</h3>
+            <h3>Podul rural, foișor, cort și casă pe roți</h3>
             <p className="hint">Un singur preț, tot anul, fără dejun.</p>
             {camp.map((u) =>
               row(`${u.id}c`, u.name, `${u.name} · ${per(u)}`, u.priceSummer, (v) => [
@@ -654,7 +654,7 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
         {data.extras.map((x) => row(`x${x.id}`, x.name, MULT[x.mult], x.price, (v) => [{ t: "extraPrice", id: x.id, value: v }]))}
         <p>
           Iarna ține de la {fmt("2000-" + (data.settings.winterStart ?? "11-01"))} până la {fmt("2000-" + (data.settings.winterEnd ?? "03-31"))}. O schimbați la „Date de plată și
-          setări”. Podul rural, locul de cort și locul pentru casa pe roți au un singur preț, tot anul.
+          setări”. Podul rural, foișorul, locul de cort și locul pentru casa pe roți au un singur preț, tot anul.
         </p>
         <p>Prețul nou apare imediat pe site. Rezervările deja făcute nu se schimbă.</p>
       </>
