@@ -34,6 +34,13 @@ const ro = {
     hostAlt: "Gazda, Victoria Culicova, în costum popular",
   },
   houses: {
+    about: "Despre pensiune",
+    factRooms: "camere",
+    factGuests: "oaspeți",
+    factPrice: "pe noapte",
+    ctaTitle: "Rezervați la pensiunea „{name}”",
+    ctaLead: "Alegeți camera și zilele. Gazda vă confirmă rezervarea.",
+    more: "Mai jos",
     title: "Cazare",
     lead: "Patru pensiuni tradiționale, fiecare cu camerele, curtea și farmecul ei. Alegeți pensiunea ca să vedeți camerele, prețurile și datele libere.",
     perPersonNight: "/ persoană / noapte",
@@ -57,6 +64,7 @@ const ro = {
     bookHere: "Rezervă în această pensiune",
   },
   services: {
+    about: "Despre serviciu",
     title: "Servicii",
     lead: "Evenimente, team building, degustări și relaxare, în cele patru gospodării ale complexului.",
     more: "Mai detaliat",

@@ -83,6 +83,8 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
       setOut(o.checkOut ?? null);
       setMonth(monthStart(o.checkIn ?? tday));
       dlg.current?.showModal();
+      // show the chosen guesthouse in the row of names, even when it is far to the right on a phone
+      requestAnimationFrame(() => dlg.current?.querySelector(".ptabs [aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "center" }));
       const b = await loadBusy(slug, true);
       if (o.checkIn && o.checkOut && !rangeFree(b, o.checkIn, o.checkOut)) {
         setIn(null);

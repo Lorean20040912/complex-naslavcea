@@ -36,6 +36,13 @@ const en: Dict = {
     hostAlt: "The host, Victoria Culicova, in folk costume",
   },
   houses: {
+    about: "About the guesthouse",
+    factRooms: "rooms",
+    factGuests: "guests",
+    factPrice: "per night",
+    ctaTitle: "Stay at “{name}”",
+    ctaLead: "Pick the room and the dates. The host confirms your booking.",
+    more: "Scroll down",
     title: "Stay",
     lead: "Four traditional guesthouses, each with its own rooms, yard and charm. Choose a guesthouse to see its rooms, prices and free dates.",
     perPersonNight: "/ person / night",
@@ -59,6 +66,7 @@ const en: Dict = {
     bookHere: "Book at this guesthouse",
   },
   services: {
+    about: "About this service",
     title: "Services",
     lead: "Events, team building, tastings and relaxation, across the four homesteads of the complex.",
     more: "Learn more",

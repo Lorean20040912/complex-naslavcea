@@ -48,7 +48,7 @@ export function Swipe({ className, label, children }: { className: string; label
 
   return (
     <div className="swbox">
-      <div ref={row} className={`${className} sw`}>
+      <div ref={row} className={`${className} swr`}>
         {children}
       </div>
       {count > 1 && (

@@ -10,6 +10,7 @@ import type { Place } from "@/lib/places";
 import { maxPeople, perWord, shortName } from "@/lib/units";
 import { BookButton } from "./BookButton";
 import { Slides } from "./Slides";
+import { HeroSlides } from "./HeroSlides";
 
 /** Read once per request: prices, photos and availability change from the admin panel. */
 export const siteData = cache(async () => {
@@ -67,6 +68,52 @@ export function Img({ src, alt, sizes, className, eager }: { src: string; alt: s
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img className={className} src={src} srcSet={srcSet(src)} sizes={sizes} alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" />
+  );
+}
+
+/**
+ * The big photo at the top of a guesthouse or service page: the same moving photos and the same words that rise
+ * one after another as on the first page, plus a link back and the buttons.
+ */
+export function PageHero({
+  slides,
+  back,
+  kick,
+  title,
+  motto,
+  d,
+  next,
+  children,
+}: {
+  slides: { src: string; alt: string }[];
+  back: { href: string; label: string };
+  kick: string;
+  title: string;
+  motto: string;
+  d: Dict;
+  next: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <section className="hero sub" id="top">
+      <HeroSlides slides={slides} dotLabel={d.hero.dot} />
+      <div className="in">
+        <a className="crumb" href={back.href}>
+          ← {back.label}
+        </a>
+        <h1>
+          <small>{kick}</small>
+          <span className="ht">{title}</span>
+        </h1>
+        <p>{motto}</p>
+        {children && <div className="hbtns">{children}</div>}
+      </div>
+      <a className="down" href={next} aria-label={d.houses.more}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </a>
+    </section>
   );
 }
 

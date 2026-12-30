@@ -580,10 +580,10 @@ dialog::backdrop{background:rgba(14,22,17,.6)}
 /* rows of cards that slide sideways on a phone (Swipe) */
 .swdots{display:none}
 @media(max-width:760px){
-  .sw{display:grid!important;grid-auto-flow:column;grid-template-columns:none!important;grid-auto-columns:82%;gap:14px!important;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:9%;padding:4px 9% 10px;margin-inline:calc(-1 * max(5vw,20px));scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
-  .sw::-webkit-scrollbar{display:none}
-  .sw > *{scroll-snap-align:center}
-  .sw > [data-r]{transform:none;transition:opacity .9s ease}
+  .swr{display:grid!important;grid-auto-flow:column;grid-template-columns:none!important;grid-auto-columns:82%;gap:14px!important;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:9%;padding:4px 9% 10px;margin-inline:calc(-1 * max(5vw,20px));scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  .swr::-webkit-scrollbar{display:none}
+  .swr > *{scroll-snap-align:center}
+  .swr > [data-r]{transform:none;transition:opacity .9s ease}
   .swdots{display:flex;justify-content:center;gap:6px;margin-top:18px}
   .swdots button{width:22px;height:24px;border:0;padding:0;background:none;display:flex;align-items:center;cursor:pointer}
   .swdots button::before{content:"";display:block;width:100%;height:2px;background:var(--goldl);transition:background .3s,height .3s}
@@ -597,3 +597,54 @@ dialog::backdrop{background:rgba(14,22,17,.6)}
 [data-r].in > img,[data-r].in figure img{transform:none}
 .hcard.in:hover img,.scard.in:hover img{transform:scale(1.04);transition-duration:.8s;transition-delay:0s}
 @media(prefers-reduced-motion:reduce){[data-r] > img,[data-r] figure img{transform:none}}
+
+/* ---- guesthouse and service pages ---- */
+.hero.sub{min-height:92svh}
+.hero.sub h1{font-size:clamp(42px,7vw,92px)}
+.hero .in > .crumb{display:table;margin:0 auto 26px;font-size:12.5px;letter-spacing:.2em;border-bottom-color:rgba(255,255,255,.55);animation-delay:.1s}
+.hero .in > .crumb:hover{border-bottom-color:#fff}
+.hbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;animation-delay:1.4s!important}
+.btn.light{background:#fff;border-color:#fff;color:var(--dark)}
+.btn.light:hover{background:var(--goldl);border-color:var(--goldl);color:var(--dark)}
+.hero .hbtns .btn{min-width:210px}
+@media(max-width:760px){
+  .hero.sub{min-height:100svh}
+  .hero.sub h1{font-size:clamp(36px,10.5vw,52px)}
+  .hbtns{flex-direction:column;align-items:center;gap:12px}
+  .hero .hbtns .btn{width:100%;max-width:300px}
+}
+/* text next to a photo */
+.hstory{display:grid;grid-template-columns:1fr 1fr;gap:clamp(30px,5vw,76px);align-items:center}
+.hstory > img{width:100%;aspect-ratio:4/5;max-height:620px;object-fit:cover}
+.hstory .big{font:400 clamp(21px,2vw,26px)/1.55 var(--serif);color:var(--ink);margin-top:0}
+.hstory p{font-size:16.5px;line-height:1.75}
+.hstory .btn{margin-top:14px}
+@media(max-width:860px){.hstory{grid-template-columns:1fr;text-align:center}.hstory > img{aspect-ratio:4/3}}
+/* three numbers */
+.facts{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:clamp(44px,6vw,80px)}
+.facts > div{text-transform:uppercase;letter-spacing:.16em;font-size:12.5px}
+.facts b{font:400 clamp(38px,4vw,54px)/1 var(--serif);color:var(--red);letter-spacing:.02em;text-transform:none;margin-bottom:12px}
+.facts b small{font-size:.42em;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);vertical-align:middle}
+@media(max-width:600px){.facts{grid-template-columns:1fr 1fr}.facts > div:nth-child(3){grid-column:1/-1;border-top:1px solid var(--line)}.facts > div + div{border-top:0}.facts > div:nth-child(2){border-left:1px solid var(--line)!important}}
+/* what every guest can use, in tidy cells */
+.fgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--goldl);border-left:1px solid var(--goldl)}
+.fgrid li{border-right:1px solid var(--goldl);border-bottom:1px solid var(--goldl);padding:26px 22px 24px;text-align:center;font:400 clamp(18px,1.5vw,20px)/1.4 var(--serif);color:var(--dark);display:flex;flex-direction:column;align-items:center;gap:12px}
+.fgrid li::before{content:"";width:8px;height:8px;rotate:45deg;background:var(--gold)}
+@media(max-width:900px){.fgrid{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.fgrid li{padding:20px 12px 18px;font-size:17px}}
+.sgrid.three{grid-template-columns:repeat(3,minmax(0,1fr));max-width:960px;margin-inline:auto}
+@media(max-width:1100px){.sgrid.three{grid-template-columns:1fr 1fr}}
+/* room cards: calm, centred, like the cards on the first page */
+.house{background:var(--tint);box-shadow:none}
+.band.tint .house{background:var(--card)}
+.house .bd{padding:26px 26px 24px;text-align:left}
+.house .tag,.house h3,.house > .bd > .note{text-align:center}
+.house h3{font-weight:400;font-size:30px;letter-spacing:.04em}
+.house .slides img{transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.house:hover .slides img{transform:scale(1.03)}
+.house .ft .price{font-family:var(--serif);font-size:30px;color:var(--red)}
+.contact .kick{display:block;margin-bottom:10px}
+.contact .cnote{font-size:17px;margin:-8px auto 28px;max-width:44ch}
+.cbtns .btn{min-width:220px}
+.askbtns .btn{font-size:13px;letter-spacing:.08em;padding-inline:14px}
+@media(max-width:860px){.intro2 > div:first-child{text-align:center}}

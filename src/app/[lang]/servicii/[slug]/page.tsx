@@ -3,11 +3,13 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { fill, getDict, hasLocale, locales, type Dict, type Locale } from "@/lib/i18n";
 import { CONTACT, SERVICES, houseBySlug, serviceBySlug, type Service } from "@/lib/content";
+import { BookButton } from "@/components/BookButton";
+import { Swipe } from "@/components/Swipe";
 import { Header } from "@/components/Header";
 import { Effects } from "@/components/Effects";
 import { BookingDialog } from "@/components/BookingDialog";
 import { Gallery } from "@/components/Gallery";
-import { Footer, Head, Img, RoomCard, ServiceCard, siteData } from "@/components/Site";
+import { Band, Footer, Head, PageHero, RoomCard, ServiceCard, siteData } from "@/components/Site";
 
 export function generateStaticParams() {
   return locales.flatMap((lang) => SERVICES.map((s) => ({ lang, slug: s.slug })));
@@ -39,19 +41,33 @@ export default async function ServicePage({ params }: PageProps<"/[lang]/servici
     <>
       <Header lang={lang} d={d} home={false} path={`/servicii/${s.slug}`} book={Boolean(s.unit)} />
 
-      <section className="phero">
-        <Img src={s.cover.src} alt={s.cover.alt[lang]} sizes="100vw" eager />
-        <div className="in">
-          <a className="crumb" href={`/${lang}#servicii`}>
-            ← {d.services.all}
+      <PageHero
+        slides={photos.slice(0, 6).map((p) => ({ src: p.src, alt: p.alt[lang] }))}
+        back={{ href: `/${lang}#servicii`, label: d.services.all }}
+        kick={house ? house.name : d.services.title}
+        title={s.title[lang]}
+        motto={s.short[lang]}
+        d={d}
+        next="#despre"
+      >
+        {s.unit ? (
+          <BookButton className="btn light" unit={s.unit}>
+            {d.services.bookCamping}
+          </BookButton>
+        ) : (
+          <a className="btn light" href="#oferta">
+            {d.services.ask}
           </a>
-          <span className="kick light">{d.services.title}</span>
-          <h1>{s.title[lang]}</h1>
-          <p className="motto">{s.short[lang]}</p>
-        </div>
-      </section>
+        )}
+        <a className="btn line light" href={`tel:${CONTACT.phone}`}>
+          {d.services.call}
+        </a>
+      </PageHero>
 
-      <section className="band">
+      <section className="band" id="despre">
+        <div className="wrap">
+          <Head kicker={d.services.title} title={d.services.about} />
+        </div>
         <div className="wrap intro2">
           <div>
             {s.text.map((p, i) => (
@@ -68,7 +84,7 @@ export default async function ServicePage({ params }: PageProps<"/[lang]/servici
               </p>
             )}
           </div>
-          <div className="facil ask">
+          <div className="facil ask" id="oferta">
             {s.facts && (
               <ul>
                 {s.facts[lang].map((f) => (
@@ -104,9 +120,10 @@ export default async function ServicePage({ params }: PageProps<"/[lang]/servici
       )}
 
       {photos.length > 1 && (
-        <section className="band">
-          <div className="wrap">
-            <Gallery title={d.services.photos} items={photos.map((p) => ({ src: p.src, alt: p.alt[lang] }))} labels={d.gallery} />
+        <section>
+          <Band img={photos[Math.min(1, photos.length - 1)].src} title={d.services.photos} lead={s.short[lang]} />
+          <div className="wrap band">
+            <Gallery items={photos.map((p) => ({ src: p.src, alt: p.alt[lang] }))} labels={d.gallery} />
           </div>
         </section>
       )}
@@ -114,11 +131,11 @@ export default async function ServicePage({ params }: PageProps<"/[lang]/servici
       <section className="band tint">
         <div className="wrap">
           <Head title={d.services.all} />
-          <div className="sgrid">
+          <Swipe className="sgrid" label={d.services.all}>
             {SERVICES.filter((x) => x.slug !== s.slug).map((x) => (
               <ServiceCard key={x.slug} s={x} lang={lang} d={d} />
             ))}
-          </div>
+          </Swipe>
         </div>
       </section>
 

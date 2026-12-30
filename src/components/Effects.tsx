@@ -9,9 +9,9 @@ import { useEffect, useState } from "react";
  * Nothing is hidden without JavaScript, and people who ask their phone for less motion get none.
  */
 const TARGETS: [string, string][] = [
-  [".shead, .story > *, .intro2 > *, .revs, .mgrid > *, .routebox, .facil", "up"],
+  [".shead, .story > *, .hstory > *, .cband > *, .intro2 > *, .revs, .mgrid > *, .routebox, .facil", "up"],
   [".sgrid > *, .hgrid > *, .houses > *", "right"],
-  [".feats > *, .pgrid > *, .partners > li, .contact .grid > *, .gal button", "up"],
+  [".feats > *, .fgrid > li, .pgrid > *, .partners > li, .contact .grid > *, .gal button", "up"],
   [".pband h2", "zoom"],
 ];
 
