@@ -116,7 +116,6 @@ export const HOUSES: House[] = [
       pic("p3-mese", "Mese de lemn în livadă", "Деревянные столы в саду", "Wooden tables in the orchard"),
       pic("p3-mese-deal", "Mese în aer liber pe marginea dealului", "Столы под открытым небом на краю холма", "Outdoor tables on the edge of the hill"),
       pic("p3-alee", "Aleea pavată spre căsuța de piatră", "Мощёная дорожка к каменному домику", "The paved path to the stone cottage"),
-      pic("p3-casa-piatra", "Căsuța de piatră cu bucătăria și ospătăria", "Каменный домик с кухней и столовой", "The stone cottage with the kitchen and dining room"),
       pic("p3-ospatarie", "Ospătăria, cu masa lungă și vase de lut", "Столовая с длинным столом и глиняной посудой", "The dining room, with the long table and clay dishes"),
       pic("p3-ospatarie-2", "Ospătăria luminoasă, cu ștergare pe pereți", "Светлая столовая с рушниками на стенах", "The bright dining room, with towels on the walls"),
       pic("p3-bucatarie", "Bucătăria comună, cu perete de piatră", "Общая кухня с каменной стеной", "The shared kitchen, with a stone wall"),

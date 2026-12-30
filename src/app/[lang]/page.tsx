@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { fill, getDict, hasLocale, type Dict, type Locale } from "@/lib/i18n";
 import { CONTACT, HOUSES, PARTNERS, REVIEWS, SERVICES } from "@/lib/content";
 
-const svc = (slug: string) => SERVICES.find((x) => x.slug === slug)!;
 import { FEATURED, PLACES } from "@/lib/places";
 import { Header } from "@/components/Header";
 import { BookingDialog } from "@/components/BookingDialog";
@@ -30,11 +29,13 @@ const HERO = [
 ] as const;
 
 /** A mix from all four guesthouses and the services, for the gallery band. */
+const ALL_PICS = [...HOUSES, ...SERVICES].flatMap((x) => [x.cover, ...x.photos]);
+const byName = (name: string) => ALL_PICS.find((p) => p.src === `/img/${name}.webp`)!;
 const GALLERY = [
-  HOUSES[0].photos[0], HOUSES[2].photos[0], svc("degustare").photos[1], HOUSES[0].photos[3], HOUSES[2].photos[3], svc("sali-de-banchet").photos[6],
-  HOUSES[2].photos[5], HOUSES[0].photos[10], svc("foisor").photos[1], HOUSES[1].photos[2], svc("corporative").photos[0], HOUSES[2].photos[11],
-  svc("sali-de-banchet").photos[3], HOUSES[0].photos[1], svc("corporative").photos[4], HOUSES[2].photos[6],
-];
+  "p1-pridvor", "s-foisor-1", "s-degust-2", "p1-casa-mare", "p3-alee-seara", "s-meniu-1",
+  "p3-leagan", "p1-beci-1", "s-foisor-4", "s-salina-2", "s-corp-2", "p3-ospatarie",
+  "s-mica-2", "p1-terasa", "s-corp-6", "p3-hamac",
+].map(byName);
 
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
