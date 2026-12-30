@@ -29,6 +29,7 @@ const NO_BREAKFAST = t("Dejun la cerere: 100 lei de persoană", "Завтрак 
 const BATH_YARD = t("Baie comună în curte (duș, boiler, WC, mașină de spălat)", "Общий санузел во дворе (душ, бойлер, WC, стиральная машина)", "Shared bathroom in the yard (shower, boiler, WC, washing machine)");
 const BATH_TWO = t("Baie comună pentru 2 camere", "Общий санузел на 2 комнаты", "Bathroom shared by 2 rooms");
 const BATH = t("Baie comună", "Общий санузел", "Shared bathroom");
+const BATH_OWN = t("Baie separată", "Отдельный санузел", "Private bathroom");
 
 const BEDS = {
   twoSingle: t("2 paturi de o persoană", "2 односпальные кровати", "2 single beds"),
@@ -139,7 +140,7 @@ export const ROOMS: Room[] = [
   },
   {
     prop: "bobul-de-aur", slug: "ba-camera-1", room: room(1), beds: BEDS.fourSingle, capacity: 4, priceMode: "per_person", price: 300, winter: 300, winterFee: 200, breakfast: false,
-    extra: [BATH_TWO], sort: 41,
+    extra: [BATH_OWN], sort: 41,
     photos: [
       ["p4-camera-1", "Paturi de o persoană, cu perdele cu flori", "Односпальные кровати и шторы с цветами", "Single beds and flowered curtains"],
       ["p4-camera-1b", "Camera nr. 1, cu paturile făcute și aer condiționat", "Комната № 1: заправленные кровати и кондиционер", "Room 1, with made beds and air conditioning"],
@@ -147,7 +148,7 @@ export const ROOMS: Room[] = [
   },
   {
     prop: "bobul-de-aur", slug: "ba-camera-2", room: room(2), beds: BEDS.fourSingle, capacity: 4, priceMode: "per_person", price: 300, winter: 300, winterFee: 200, breakfast: false,
-    extra: [BATH_TWO], sort: 42,
+    extra: [BATH_OWN], sort: 42,
     photos: [
       ["p4-camera-2", "Paturi de o persoană lângă un horn din cărămidă", "Односпальные кровати у кирпичного дымохода", "Single beds next to a brick chimney"],
       ["p4-camera-2b", "Camera nr. 2, cu perdele cu flori la ferestre", "Комната № 2, шторы с цветами на окнах", "Room 2, with flowered curtains at the windows"],
@@ -435,6 +436,20 @@ export async function upgradeFoisor(db: DB) {
         ["s-foisor-6", "Terasa cu balustradă de lemn deasupra văii", "Терраса с деревянными перилами над долиной", "The terrace with a wooden railing above the valley"],
       ];
       await tx.insert(s.photos).values(pics.map(([src, ro, ru, en], i) => ({ unitId: u.id, src: `/img/${src}.webp`, alt: t(ro, ru, en), sort: i + 1 })));
+    }
+    await tx.insert(s.settings).values({ key: KEY, value: V }).onConflictDoUpdate({ target: s.settings.key, set: { value: V } });
+  });
+}
+
+/** Bobul de Aur: each room has its own bathroom (setting `bath`, once). */
+export async function upgradeBath(db: DB) {
+  const KEY = "bath", V = "1";
+  const [done] = await db.select().from(s.settings).where(eq(s.settings.key, KEY));
+  if (done?.value === V) return;
+  await db.transaction(async (tx) => {
+    for (const u of await tx.select().from(s.units).where(inArray(s.units.slug, ["ba-camera-1", "ba-camera-2"]))) {
+      const fix = (xs: string[], lang: "ro" | "ru" | "en") => xs.map((x) => (x === BATH_TWO[lang] ? BATH_OWN[lang] : x));
+      await tx.update(s.units).set({ features: { ro: fix(u.features.ro, "ro"), ru: fix(u.features.ru, "ru"), en: fix(u.features.en, "en") } }).where(eq(s.units.id, u.id));
     }
     await tx.insert(s.settings).values({ key: KEY, value: V }).onConflictDoUpdate({ target: s.settings.key, set: { value: V } });
   });
