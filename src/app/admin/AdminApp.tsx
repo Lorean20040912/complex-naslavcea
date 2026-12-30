@@ -5,6 +5,10 @@ import type { AdminBooking, AdminData, Op } from "@/lib/admin";
 import { addDays, eachNight, nightsBetween, parseDay } from "@/lib/dates";
 import {
   changePassword,
+  totpBegin,
+  totpConfirm,
+  totpOff,
+  totpStatus,
   logoutAction,
   markSeen,
   runOp,
@@ -22,6 +26,7 @@ import {
 import type { TgStatus } from "@/lib/telegram";
 import type { Revs } from "@/lib/rev";
 import { houseName, shortName } from "@/lib/units";
+import { isWinter } from "@/lib/pricing";
 import { Calendars } from "./Calendars";
 import { ManualBooking } from "./ManualBooking";
 import { SOURCES, type Source } from "@/lib/sources";
@@ -561,6 +566,7 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
     const first = parseDay(month);
     const pad = (first.getUTCDay() + 6) % 7;
     const days = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+    const seasons = { winterStart: data.settings.winterStart ?? "11-01", winterEnd: data.settings.winterEnd ?? "03-31" };
     // Each ticked room keeps its own days; the calendar shows them together.
     const rooms = active.filter((u) => ticked.includes(u.id));
     const many = rooms.length > 1;
@@ -570,9 +576,14 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
       for (const b of hold) for (const d of eachNight(b.checkIn, b.checkOut)) taken.set(d, (taken.get(d) ?? 0) + b.quantity);
       const blocked = new Set(data.blocked.filter((b) => b.unitId === r.id).map((b) => b.day));
       const ext = new Set(data.blocked.filter((b) => b.unitId === r.id && b.ext).map((b) => b.day));
-      return { r, hold, taken, blocked, ext, full: (d: string) => (taken.get(d) ?? 0) >= r.stock };
+      // Closed all winter (the attic): those nights show closed and cannot be opened here.
+      const snow = new Set<string>();
+      if (r.summerOnly) for (let n = 0; n < 45; n++) { const d = addDays(month, n - 7); if (isWinter(d, seasons)) snow.add(d); }
+      for (const d of snow) blocked.add(d);
+      return { r, hold, taken, blocked, ext, snow, full: (d: string) => (taken.get(d) ?? 0) >= r.stock };
     });
     const s0 = st[0];
+    const snow = new Set([...s0.snow].filter((d) => st.every((x) => x.snow.has(d))));
     const taken = s0.taken;
     const blocked = new Set([...s0.blocked].filter((d) => st.every((x) => x.blocked.has(d))));
     const ext = new Set([...s0.ext].filter((d) => st.every((x) => x.ext.has(d))));
@@ -588,7 +599,7 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
     const inRange = (d: string) => !!from && !!to && d >= from && d <= to;
     // What closing or opening does, room by room: a room's client days are never touched.
     const closeOps = st.map((x) => ({ id: x.r.id, days: range.filter((d) => !x.blocked.has(d) && !x.full(d)) })).filter((o) => o.days.length);
-    const openOps = st.map((x) => ({ id: x.r.id, days: range.filter((d) => x.blocked.has(d)) })).filter((o) => o.days.length);
+    const openOps = st.map((x) => ({ id: x.r.id, days: range.filter((d) => x.blocked.has(d) && !x.snow.has(d)) })).filter((o) => o.days.length);
     const toClose = [...new Set(closeOps.flatMap((o) => o.days))];
     const toOpen = [...new Set(openOps.flatMap((o) => o.days))];
     const allFree = range.length > 0 && st.every((x) => range.every((d) => !x.blocked.has(d) && !x.full(d)));
@@ -622,12 +633,12 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
           className={`d ${state} ${inRange(day) ? "sel" : ""} ${day === data.today ? "today" : ""}`}
           disabled={past || working}
           aria-pressed={inRange(day)}
-          aria-label={`${n} ${MON[first.getUTCMonth()]}${fromExt ? ", rezervat pe Booking sau Airbnb" : blk ? ", închis de dumneavoastră" : full ? ", rezervat de client" : t ? `, ${t} din ${many ? rooms.length : unit.stock} ocupate` : ", liber"}`}
+          aria-label={`${n} ${MON[first.getUTCMonth()]}${snow.has(day) ? ", închis iarna" : fromExt ? ", rezervat pe Booking sau Airbnb" : blk ? ", închis de dumneavoastră" : full ? ", rezervat de client" : t ? `, ${t} din ${many ? rooms.length : unit.stock} ocupate` : ", liber"}`}
           onClick={() => tap(day)}
         >
           <span className="num">{n}</span>
           <span className="st" aria-hidden="true">
-            {fromExt ? "🌐" : blk ? "🔒" : full ? "👤" : t ? `${t}/${many ? rooms.length : unit.stock}` : ""}
+            {snow.has(day) ? "❄️" : fromExt ? "🌐" : blk ? "🔒" : full ? "👤" : t ? `${t}/${many ? rooms.length : unit.stock}` : ""}
           </span>
         </button>,
       );
@@ -651,6 +662,11 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
           <span>
             <i className="lg blk">🔒</i> Închis de dumneavoastră
           </span>
+          {rooms.some((r) => r.summerOnly) && (
+            <span>
+              <i className="lg blk">❄️</i> Închis iarna
+            </span>
+          )}
           <span>
             <i className="lg bk">👤</i> Vine un client
           </span>
@@ -1117,6 +1133,122 @@ function Settings({
       >
         Schimbă parola
       </button>
+
+      <TwoStep say={say} />
+    </>
+  );
+}
+
+/** Sign-in in two steps: after the password, the 6-digit code from Google Authenticator on her phone. */
+function TwoStep({ say }: { say: (m: string, err?: boolean) => void }) {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [setup, setSetup] = useState<{ qr: string; secret: string } | null>(null);
+  const [code, setCode] = useState("");
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    totpStatus().then(setOn).catch(() => {});
+  }, []);
+  const run = async (f: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await f();
+    } catch {
+      say("Nu a mers. Verificați internetul.", true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (on === null) return null;
+  return (
+    <>
+      <h3>Intrarea în 2 pași (Google Authenticator)</h3>
+      {on ? (
+        <>
+          <p className="ok">✅ Pornită. La intrare se cere parola și codul din aplicație.</p>
+          <label className="fld2">
+            Ca să o opriți, scrieți parola
+            <input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+          </label>
+          <button
+            className="big"
+            style={{ width: "100%" }}
+            disabled={busy || !pw}
+            onClick={() =>
+              run(async () => {
+                if (!confirm("Opriți intrarea în 2 pași? Va rămâne doar parola.")) return;
+                const err = await totpOff(pw);
+                if (err) return say(err, true);
+                setPw("");
+                setOn(false);
+                say("Intrarea în 2 pași e oprită.");
+              })
+            }
+          >
+            Opresc intrarea în 2 pași
+          </button>
+        </>
+      ) : !setup ? (
+        <>
+          <p>
+            Pe lângă parolă, la intrare se va cere un cod de 6 cifre din aplicația Google Authenticator de pe telefonul dumneavoastră. Chiar dacă cineva
+            află parola, fără telefon nu poate intra.
+          </p>
+          <button className="big yes" style={{ width: "100%" }} disabled={busy} onClick={() => run(async () => setSetup(await totpBegin()))}>
+            Pornesc intrarea în 2 pași
+          </button>
+        </>
+      ) : (
+        <div className="tfa">
+          <p>
+            <b>1.</b> Instalați pe telefon aplicația <b>Google Authenticator</b> (din Google Play sau App Store).
+          </p>
+          <p>
+            <b>2.</b> În aplicație apăsați <b>+</b>, apoi <b>„Scanați un cod QR”</b>, și îndreptați camera spre pătratul de mai jos.
+          </p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={setup.qr} width={220} height={220} alt="Codul QR pentru Google Authenticator" style={{ display: "block", margin: "8px auto", background: "#fff" }} />
+          <p>
+            <small>
+              Dacă sunteți chiar pe telefonul cu aplicația, alegeți „Introduceți o cheie de configurare” și scrieți: <b style={{ userSelect: "all" }}>{setup.secret}</b>
+            </small>
+          </p>
+          <label className="fld2">
+            <span>
+              <b>3.</b> Scrieți codul de 6 cifre care apare acum în aplicație
+            </span>
+            <input
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={7}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              style={{ fontSize: "1.6rem", letterSpacing: ".3em", textAlign: "center" }}
+            />
+          </label>
+          <button
+            className="big yes"
+            style={{ width: "100%" }}
+            disabled={busy || code.replace(/\D/g, "").length !== 6}
+            onClick={() =>
+              run(async () => {
+                const err = await totpConfirm(code);
+                if (err) return say(err, true);
+                setSetup(null);
+                setCode("");
+                setOn(true);
+                say("Gata! De acum la intrare se cere și codul din telefon.");
+              })
+            }
+          >
+            Verific și pornesc
+          </button>
+          <button className="big" style={{ width: "100%" }} disabled={busy} onClick={() => setSetup(null)}>
+            Renunț
+          </button>
+        </div>
+      )}
     </>
   );
 }

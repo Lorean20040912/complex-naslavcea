@@ -21,8 +21,11 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
     metadataBase: new URL(process.env.SITE_URL ?? "https://visit-naslavcea.md"),
     title: d.meta.title,
     description: d.meta.description,
-    alternates: { languages: Object.fromEntries(locales.map((l) => [l, `/${l}`])) },
-    openGraph: { title: d.meta.title, description: d.meta.description, images: ["/img/prez-nistru.webp"], type: "website" },
+    applicationName: "Visit Naslavcea",
+    keywords: ["Naslavcea", "Visit Naslavcea", "pensiune Naslavcea", "cazare Naslavcea", "Complex Turistic Rural Naslavcea", "La Beciul din Stâncă", "Ocnița", "Nistru", "turism rural Moldova"],
+    alternates: { canonical: `/${lang}`, languages: { ...Object.fromEntries(locales.map((l) => [l, `/${l}`])), "x-default": "/ro" } },
+    openGraph: { title: d.meta.title, description: d.meta.description, images: ["/img/prez-nistru.webp"], type: "website", siteName: "Visit Naslavcea", locale: lang },
+    ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
   };
 }
 

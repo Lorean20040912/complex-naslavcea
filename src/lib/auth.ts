@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { and, eq, gt, lt } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { verifyPassword } from "./password";
+import { checkCode } from "./totp";
 
 const COOKIE = "bds_admin";
 const DAYS = 30;
@@ -13,7 +14,7 @@ const sha = (t: string) => createHash("sha256").update(t).digest("hex");
 /** Failed logins per username, to slow down password guessing. Kept in memory: one server process. */
 const failures = new Map<string, { n: number; until: number }>();
 
-export async function login(username: string, password: string): Promise<"ok" | "wrong" | "locked"> {
+export async function login(username: string, password: string, code = ""): Promise<"ok" | "wrong" | "locked" | "code" | "badcode"> {
   const key = username.toLowerCase();
   const f = failures.get(key);
   if (f && f.until > Date.now()) return "locked";
@@ -22,6 +23,14 @@ export async function login(username: string, password: string): Promise<"ok" | 
     const n = (f?.n ?? 0) + 1;
     failures.set(key, { n, until: n >= 5 ? Date.now() + 10 * 60_000 : 0 });
     return "wrong";
+  }
+  if (admin.totpSecret) {
+    if (!code.trim()) return "code";
+    if (!checkCode(admin.totpSecret, code)) {
+      const n = (f?.n ?? 0) + 1;
+      failures.set(key, { n, until: n >= 5 ? Date.now() + 10 * 60_000 : 0 });
+      return "badcode";
+    }
   }
   failures.delete(key);
   const token = randomBytes(32).toString("base64url");

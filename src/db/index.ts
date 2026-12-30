@@ -1,5 +1,5 @@
 import "server-only";
-import { mkdirSync, readdirSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
@@ -15,19 +15,54 @@ globalForDb.client = client;
 export const db = drizzle(client, { schema });
 export { schema };
 
-/** A copy of the database once a day, the last 30 kept, in a "copii" folder next to it. */
-async function backup() {
+/** Where the daily copies go: a "copii" folder next to the database, plus any folders in BACKUP_DIR (";"-separated), e.g. a Google Drive folder. */
+export function backupDirs(): string[] {
   const file = resolve(url.slice("file:".length));
-  const dir = join(dirname(file), "copii");
-  const name = `site-${new Date().toISOString().slice(0, 10)}.db`;
+  const extra = (process.env.BACKUP_DIR ?? "")
+    .split(";")
+    .map((x) => x.trim())
+    .filter(Boolean);
+  return [join(dirname(file), "copii"), ...extra];
+}
+const DAY_FILE = /^site-\d{4}-\d{2}-\d{2}\.db$/;
+
+/** The newest copy and how many are kept, for the panel. */
+export function backupStatus(): { last: string; count: number; dirs: string[] } {
+  const dirs = backupDirs();
+  let have: string[] = [];
   try {
-    mkdirSync(dir, { recursive: true });
-    const have = readdirSync(dir).filter((f) => /^site-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort();
+    have = readdirSync(dirs[0]).filter((f) => DAY_FILE.test(f)).sort();
+  } catch {}
+  return { last: have.at(-1)?.slice(5, 15) ?? "", count: have.length, dirs };
+}
+
+/** A copy of the database once a day (the last 30 kept) and of the uploaded photos, in every backup folder. */
+async function backup() {
+  const name = `site-${new Date().toISOString().slice(0, 10)}.db`;
+  const [main, ...extra] = backupDirs();
+  try {
+    mkdirSync(main, { recursive: true });
+    const have = readdirSync(main).filter((f) => DAY_FILE.test(f)).sort();
     if (!have.includes(name)) {
-      await client.execute({ sql: "VACUUM INTO ?", args: [join(dir, name)] });
+      await client.execute({ sql: "VACUUM INTO ?", args: [join(main, name)] });
       have.push(name);
     }
-    for (const old of have.slice(0, Math.max(0, have.length - 30))) rmSync(join(dir, old), { force: true });
+    for (const old of have.slice(0, Math.max(0, have.length - 30))) rmSync(join(main, old), { force: true });
+    const uploads = process.env.UPLOAD_DIR ?? join(process.cwd(), "data", "uploads");
+    for (const dir of [main, ...extra]) {
+      try {
+        mkdirSync(dir, { recursive: true });
+        if (dir !== main) {
+          copyFileSync(join(main, name), join(dir, name));
+          const there = readdirSync(dir).filter((f) => DAY_FILE.test(f)).sort();
+          for (const old of there.slice(0, Math.max(0, there.length - 30))) rmSync(join(dir, old), { force: true });
+        }
+        // Photos only ever get added or removed, so a plain mirror is enough.
+        if (existsSync(/*turbopackIgnore: true*/ uploads)) cpSync(/*turbopackIgnore: true*/ uploads, join(dir, "poze"), { recursive: true, force: false });
+      } catch (e) {
+        console.error(`Copia în ${dir} nu a reușit:`, e);
+      }
+    }
   } catch (e) {
     console.error("Copia bazei de date nu a reușit:", e);
   }

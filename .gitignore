@@ -48,3 +48,6 @@ next-env.d.ts
 /backups/
 /data-demo/
 /.demo-run/
+
+# cheia datelor oaspetilor
+*.key

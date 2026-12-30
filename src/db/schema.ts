@@ -1,4 +1,5 @@
 import { sqliteTable, text, integer, uniqueIndex, index } from "drizzle-orm/sqlite-core";
+import { secret } from "./secret";
 
 /** Text in the three site languages. */
 export type I18n = { ro: string; ru: string; en: string };
@@ -36,7 +37,7 @@ export const units = sqliteTable("units", {
   // Cold-season surcharge per room and night, on top of the price (used where the price is per bed).
   winterFee: integer("winter_fee").notNull().default(0),
   breakfastIncluded: integer("breakfast_included", { mode: "boolean" }).notNull().default(false),
-  // Closed in the cold season (the attic has no heating): its winter nights cannot be booked.
+  // Closed in the cold season (the host's choice): its winter nights cannot be booked.
   summerOnly: integer("summer_only", { mode: "boolean" }).notNull().default(false),
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   sort: integer("sort").notNull().default(0),
@@ -78,10 +79,11 @@ export const bookings = sqliteTable(
     checkOut: text("check_out").notNull(), // YYYY-MM-DD, day of departure (not a night)
     guests: integer("guests").notNull(),
     quantity: integer("quantity").notNull().default(1),
-    name: text("name").notNull(),
-    phone: text("phone").notNull(),
-    email: text("email").notNull().default(""),
-    message: text("message").notNull().default(""),
+    // Personal details: encrypted in the file (see ./secret.ts).
+    name: secret("name").notNull(),
+    phone: secret("phone").notNull(),
+    email: secret("email", { email: true }).notNull().default(""),
+    message: secret("message").notNull().default(""),
     lang: text("lang").notNull().default("ro"),
     extras: text("extras", { mode: "json" }).$type<{ slug: string; name: string; amount: number }[]>().notNull(),
     lodging: integer("lodging").notNull(),
@@ -145,6 +147,8 @@ export const admins = sqliteTable("admins", {
   username: text("username").notNull().unique(),
   displayName: text("display_name").notNull(),
   passwordHash: text("password_hash").notNull(),
+  // Google Authenticator key ("" = sign-in with the password only). Encrypted like guests' details.
+  totpSecret: secret("totp_secret").notNull().default(""),
 });
 
 export const sessions = sqliteTable("sessions", {
@@ -156,8 +160,8 @@ export const sessions = sqliteTable("sessions", {
 /** A guest signed in to "My bookings" (with Google, Facebook or a link sent by email). */
 export const guestSessions = sqliteTable("guest_sessions", {
   tokenHash: text("token_hash").primaryKey(),
-  email: text("email").notNull(),
-  name: text("name").notNull().default(""),
+  email: secret("email", { email: true }).notNull(),
+  name: secret("name").notNull().default(""),
   provider: text("provider", { enum: ["email", "google", "facebook"] }).notNull(),
   expiresAt: text("expires_at").notNull(),
 });
@@ -165,7 +169,7 @@ export const guestSessions = sqliteTable("guest_sessions", {
 /** One-time sign-in links sent by email. */
 export const guestLinks = sqliteTable("guest_links", {
   tokenHash: text("token_hash").primaryKey(),
-  email: text("email").notNull(),
+  email: secret("email", { email: true }).notNull(),
   expiresAt: text("expires_at").notNull(),
 });
 

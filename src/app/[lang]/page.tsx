@@ -41,8 +41,27 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   if (!hasLocale(lang)) notFound();
   const d = getDict(lang);
 
+  const base = (process.env.SITE_URL ?? "https://visit-naslavcea.md").replace(/\/$/, "");
+  // What Google shows in its results and on the map: the name, the place, the phone, the guesthouses.
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "LodgingBusiness",
+    name: "Complex Turistic Rural Naslavcea",
+    alternateName: ["Visit Naslavcea", "La Beciul din Stâncă"],
+    description: d.meta.description,
+    url: `${base}/${lang}`,
+    image: [`${base}/img/prez-nistru.webp`, `${base}/img/p1-casa.webp`],
+    logo: `${base}/logo.png`,
+    telephone: CONTACT.phone,
+    email: CONTACT.emails[0],
+    address: { "@type": "PostalAddress", addressLocality: "Naslavcea", addressRegion: "Ocnița", addressCountry: "MD" },
+    sameAs: [CONTACT.facebook, CONTACT.instagram, CONTACT.moldovaTravel],
+    containsPlace: HOUSES.map((h) => ({ "@type": "LodgingBusiness", name: h.name, url: `${base}/${lang}/cazare/${h.slug}` })),
+  };
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <Header lang={lang} d={d} />
 
       <section className="hero" id="top">

@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/servicii/[
   return {
     title: `${s.title[lang]} · ${d.brand}`,
     description: s.short[lang],
-    alternates: { languages: Object.fromEntries(locales.map((l) => [l, `/${l}/servicii/${slug}`])) },
+    alternates: { canonical: `/${lang}/servicii/${slug}`, languages: Object.fromEntries(locales.map((l) => [l, `/${l}/servicii/${slug}`])) },
     openGraph: s.cover ? { images: [s.cover.src] } : undefined,
   };
 }

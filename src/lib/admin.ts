@@ -43,6 +43,8 @@ export type AdminUnit = {
   stock: number;
   capacity: number;
   propertyId: number;
+  /** Closed in the cold season. */
+  summerOnly: boolean;
   priceMode: "per_person" | "per_unit";
   priceSummer: number;
   priceWinter: number;
@@ -85,6 +87,7 @@ export async function loadParts(parts: readonly Part[] = PARTS): Promise<Partial
           stock: u.stock,
           capacity: u.capacity,
           propertyId: u.propertyId,
+          summerOnly: u.summerOnly,
           priceMode: u.priceMode,
           priceSummer: u.priceSummer,
           priceWinter: u.priceWinter,

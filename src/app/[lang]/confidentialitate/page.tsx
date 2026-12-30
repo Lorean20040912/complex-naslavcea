@@ -6,7 +6,7 @@ import { TripsFooter } from "@/components/trips/TripsFooter";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/confidentialitate">): Promise<Metadata> {
   const { lang } = await params;
-  return hasLocale(lang) ? { title: `${getDict(lang).privacy.title} · ${getDict(lang).brand}` } : {};
+  return hasLocale(lang) ? { title: `${getDict(lang).privacy.title} · ${getDict(lang).brand}`, alternates: { canonical: `/${lang}/confidentialitate` } } : {};
 }
 
 /** Privacy policy: also the address Google and Facebook ask for. */

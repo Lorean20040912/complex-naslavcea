@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/cazare/[sl
   return {
     title: `${d.houses.pension} „${h.name}” · ${d.brand}`,
     description: h.intro[lang],
-    alternates: { languages: Object.fromEntries(locales.map((l) => [l, `/${l}/cazare/${slug}`])) },
+    alternates: { canonical: `/${lang}/cazare/${slug}`, languages: Object.fromEntries(locales.map((l) => [l, `/${l}/cazare/${slug}`])) },
     openGraph: { images: [h.cover.src] },
   };
 }

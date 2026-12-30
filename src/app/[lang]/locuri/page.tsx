@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/locuri">):
   return {
     title: `${d.places.pageTitle} · ${d.brand}`,
     description: fill(d.places.pageLead, { n: PLACES.length }),
-    alternates: { languages: Object.fromEntries(locales.map((l) => [l, `/${l}/locuri`])) },
+    alternates: { canonical: `/${lang}/locuri`, languages: Object.fromEntries(locales.map((l) => [l, `/${l}/locuri`])) },
     openGraph: { images: ["/img/prez-nistru.webp"] },
   };
 }

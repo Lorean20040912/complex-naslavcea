@@ -8,12 +8,18 @@ import { Op, OpError, applyOp, loadParts, partsOf, type AdminData } from "@/lib/
 import { changedSince, currentRevs, touch, type Revs } from "@/lib/rev";
 import { todayInMoldova } from "@/lib/dates";
 import { hashPassword, verifyPassword } from "@/lib/password";
+import { checkCode, newSecret, otpauthUrl } from "@/lib/totp";
+import QRCode from "qrcode";
 import { tgDisconnect, tgFindChats, tgRemoveChat, tgSetToken, tgStatus, tgTest, type TgStatus } from "@/lib/telegram";
 
-export async function loginAction(_: string | null, form: FormData): Promise<string | null> {
-  const r = await login(String(form.get("username") ?? "").trim(), String(form.get("password") ?? ""));
-  if (r === "locked") return "Prea multe încercări. Așteptați 10 minute.";
-  if (r === "wrong") return "Numele sau parola nu se potrivesc.";
+export type LoginState = { error?: string; needCode?: boolean } | null;
+
+export async function loginAction(_: LoginState, form: FormData): Promise<LoginState> {
+  const r = await login(String(form.get("username") ?? "").trim(), String(form.get("password") ?? ""), String(form.get("code") ?? ""));
+  if (r === "locked") return { error: "Prea multe încercări. Așteptați 10 minute." };
+  if (r === "wrong") return { error: "Numele sau parola nu se potrivesc." };
+  if (r === "code") return { needCode: true };
+  if (r === "badcode") return { needCode: true, error: "Codul nu se potrivește. Scrieți codul care se vede acum în Google Authenticator." };
   redirect(form.get("v") === "rez" ? "/admin?v=rez" : "/admin");
 }
 
@@ -68,6 +74,44 @@ export async function changePassword(oldPw: string, newPw: string): Promise<stri
   const [a] = await db.select().from(s.admins).where(eq(s.admins.id, me.id));
   if (!verifyPassword(oldPw, a.passwordHash)) return "Parola veche nu se potrivește.";
   await db.update(s.admins).set({ passwordHash: hashPassword(newPw) }).where(eq(s.admins.id, me.id));
+  return null;
+}
+
+// ---- Sign-in in two steps: password + the code from Google Authenticator ----
+
+/** Keys shown on screen but not yet confirmed with a code, per admin. */
+const pendingTotp = new Map<number, string>();
+
+export async function totpStatus(): Promise<boolean> {
+  const me = await requireAdmin();
+  const [a] = await db.select({ t: s.admins.totpSecret }).from(s.admins).where(eq(s.admins.id, me.id));
+  return !!a?.t;
+}
+
+/** A new key, as a QR image to scan with the phone and as text to type in by hand. */
+export async function totpBegin(): Promise<{ qr: string; secret: string }> {
+  const me = await requireAdmin();
+  const secret = newSecret();
+  pendingTotp.set(me.id, secret);
+  const qr = await QRCode.toDataURL(otpauthUrl(secret, me.username), { margin: 1, width: 260 });
+  return { qr, secret: secret.replace(/(.{4})/g, "$1 ").trim() };
+}
+
+export async function totpConfirm(code: string): Promise<string | null> {
+  const me = await requireAdmin();
+  const secret = pendingTotp.get(me.id);
+  if (!secret) return "Apăsați din nou „Pornesc intrarea în 2 pași”.";
+  if (!checkCode(secret, code)) return "Codul nu se potrivește. Scrieți cele 6 cifre care se văd acum în aplicație.";
+  await db.update(s.admins).set({ totpSecret: secret }).where(eq(s.admins.id, me.id));
+  pendingTotp.delete(me.id);
+  return null;
+}
+
+export async function totpOff(password: string): Promise<string | null> {
+  const me = await requireAdmin();
+  const [a] = await db.select().from(s.admins).where(eq(s.admins.id, me.id));
+  if (!verifyPassword(password, a.passwordHash)) return "Parola nu se potrivește.";
+  await db.update(s.admins).set({ totpSecret: "" }).where(eq(s.admins.id, me.id));
   return null;
 }
 
