@@ -92,13 +92,16 @@ async function Body({ lang, d, searchParams }: { lang: Locale; d: Dict; searchPa
             <label htmlFor="ge">{t.emailLabel}</label>
             <input id="ge" name="email" type="email" inputMode="email" autoComplete="email" required placeholder="nume@exemplu.com" />
             <button className="btn" type="submit">
-              ✉️ {t.sendLink}
+              {t.sendLink}
             </button>
             <p className="note">{t.linkHint}</p>
           </form>
         </section>
         <aside className="noacc">
-          <span aria-hidden="true">📬</span>
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+            <rect x="3" y="5.5" width="18" height="13" fill="none" stroke="currentColor" strokeWidth="1.2" />
+            <path d="M3.5 6.5l8.5 6.5 8.5-6.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
           <p>{t.noAccount}</p>
         </aside>
       </>

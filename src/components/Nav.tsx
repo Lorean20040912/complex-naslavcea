@@ -8,9 +8,10 @@ import { BookButton } from "./BookButton";
 export type MenuItem = { href: string; label: string; sub?: { href: string; label: string }[] };
 
 /**
- * Like complexcostesti.md: over the big photo the bar is clear (white letters, on a phone only the menu button);
- * after a little scrolling it turns into a light bar with the logo. Pointing at "Cazare" or "Servicii" opens a small
- * list under it. On a phone the menu covers the screen and the lists open with a tap on the arrow.
+ * Like complexcostesti.md. The bar is clear over the big photo (white letters) and after a little
+ * scrolling it softly turns into a light bar; pointing at "Cazare" or "Servicii" opens a small list under it.
+ * A phone gets the same bar with the logo and the olive menu square; the change from clear to light is a soft
+ * fade, never a jump. There the menu covers the screen and the lists open with a tap on the arrow.
  */
 export function Nav({
   lang,
@@ -83,7 +84,7 @@ export function Nav({
         <div className="nav">
           <a className="logo" href={home ? "#top" : `/${lang}`} aria-label={d.brand}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={solid ? "/logo-mark.png" : "/logo-mark-white.png"} width="62" height="30" alt="" />
+            <img src="/logo-mark.png" width="62" height="30" alt="" />
             <span>
               Naslavcea<small>{d.logoSub}</small>
             </span>

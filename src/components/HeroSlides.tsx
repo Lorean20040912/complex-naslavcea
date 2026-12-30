@@ -10,7 +10,8 @@ const EVERY = 7000;
 /**
  * The big photo at the top. Each photo comes in softly over the one before (no dark gap), and while it shows it
  * slowly drifts closer, each one from another corner. Thin lines at the bottom fill up with time and let a visitor
- * pick a photo. On scroll the photo moves slower than the page (depth), and the words fade away.
+ * pick a photo. On a computer, on scroll, the photo moves slower than the page (depth) and the words fade away;
+ * on a phone the photo and the words simply scroll with the page, which feels calmer on a small screen.
  * It pauses while out of view, on mouse hover, and for visitors who prefer less motion.
  */
 export function HeroSlides({ slides, dotLabel }: { slides: Slide[]; dotLabel: string }) {
@@ -54,10 +55,11 @@ export function HeroSlides({ slides, dotLabel }: { slides: Slide[]; dotLabel: st
   useEffect(() => {
     const hero = box.current?.parentElement;
     if (!hero || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const phone = window.matchMedia("(max-width: 760px)");
     let raf = 0;
     const on = () => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => hero.style.setProperty("--sy", String(Math.min(window.scrollY, window.innerHeight))));
+      raf = requestAnimationFrame(() => hero.style.setProperty("--sy", phone.matches ? "0" : String(Math.min(window.scrollY, window.innerHeight))));
     };
     on();
     window.addEventListener("scroll", on, { passive: true });
