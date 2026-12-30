@@ -307,7 +307,7 @@ export async function upgradePrices(db: DB) {
  * Bobul de Aur: 1200 lei per room and night, no breakfast. Once (setting `prices2`).
  */
 export async function upgradePrices2(db: DB) {
-  const KEY = "prices2", V = "4";
+  const KEY = "prices2", V = "5";
   const [done] = await db.select().from(s.settings).where(eq(s.settings.key, KEY));
   if (done?.value === V) return;
   await db.transaction(async (tx) => {
@@ -329,6 +329,9 @@ export async function upgradePrices2(db: DB) {
         .where(eq(s.units.id, u.id));
     }
     await tx.update(s.extras).set({ price: 100 }).where(eq(s.extras.slug, "dejun"));
+    // Bike rental, with a placeholder price the host sets in the panel.
+    const [bike] = await tx.select().from(s.extras).where(eq(s.extras.slug, "bicicleta"));
+    if (!bike) await tx.insert(s.extras).values({ slug: "bicicleta", name: t("Închiriere bicicletă", "Прокат велосипеда", "Bike rental"), price: 100, mult: "per_stay", sort: 4 });
     // A place for a camper van, next to the tents; the price is a placeholder the host sets in the panel.
     const [camp] = await tx.select().from(s.units).where(eq(s.units.slug, "camping"));
     const [rv] = await tx.select().from(s.units).where(eq(s.units.slug, "casa-pe-roti"));
