@@ -607,7 +607,7 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
   if (view === "pret") {
     const per = (u: (typeof data.units)[number]) =>
       (u.priceMode === "per_person" ? "de persoană, pe noapte" : u.kind === "camping" ? (u.name.includes("roți") ? "de loc, pe noapte" : "de cort, pe noapte") : "de cameră, pe noapte") +
-      (u.breakfastIncluded ? ", cu dejun inclus" : "");
+      (u.breakfastIncluded ? ", cu dejun inclus" : u.kind === "house" ? ", fără dejun" : "");
     const MULT: Record<string, string> = { per_person_night: "de persoană, pe noapte", per_person: "de persoană", per_stay: "o dată" };
     const row = (key: string, title: string, sub: string, value: number, make: (v: number) => Op[]) => (
       <PriceRow key={key} title={title} sub={sub} value={value} working={working} set={(v) => change(make(v), `${title}: ${lei(v)}.`)} />

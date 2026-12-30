@@ -12,4 +12,4 @@ export const houseName = (name: string) => (name.includes(" · ") ? name.split("
 /** "/ cameră / noapte", "/ persoană / noapte" or "/ cort / noapte", plus "· cu dejun inclus" where breakfast is in the price. */
 export const perWord = (u: U, d: Dict) =>
   (u.priceMode === "per_person" ? d.houses.perPersonNight : u.kind === "camping" ? (u.slug === "casa-pe-roti" ? d.houses.perPlaceNight : d.houses.perTentNight) : d.houses.perRoomNight) +
-  (u.breakfastIncluded ? ` ${d.houses.withBreakfast}` : "");
+  (u.breakfastIncluded ? ` ${d.houses.withBreakfast}` : u.kind === "house" ? ` ${d.houses.noBreakfast}` : "");

@@ -49,6 +49,7 @@ const ru: Dict = {
     perRoomNight: "/ комната / ночь",
     perTentNight: "/ палатка / ночь",
     perPlaceNight: "/ место / ночь",
+    noBreakfast: "· без завтрака",
     withBreakfast: "· с завтраком",
     winter: "в холодный сезон",
     winterFee: "в холодный сезон +{fee} / комната / ночь",

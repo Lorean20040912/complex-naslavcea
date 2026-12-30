@@ -47,6 +47,7 @@ const ro = {
     perRoomNight: "/ cameră / noapte",
     perTentNight: "/ cort / noapte",
     perPlaceNight: "/ loc / noapte",
+    noBreakfast: "· fără dejun",
     withBreakfast: "· cu dejun inclus",
     winter: "în sezonul rece",
     winterFee: "în sezonul rece +{fee} / cameră / noapte",
