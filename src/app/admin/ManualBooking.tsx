@@ -166,7 +166,8 @@ export function ManualBooking({
 
       <h3>4. Prețul</h3>
       <label className="fld2">
-        Prețul înțeles, pentru tot sejurul (lei)
+        Prețul total înțeles (lei)
+        <small>O singură sumă pentru toată rezervarea: toate camerele bifate și toate nopțile.</small>
         {sitePrice !== null && <small>Pe site ar fi {lei(sitePrice)}. Puteți scrie alt preț.</small>}
         <input type="number" inputMode="numeric" min={0} value={total} onChange={(e) => setTotal(e.target.value)} placeholder={sitePrice !== null ? String(sitePrice) : ""} />
       </label>
@@ -176,8 +177,8 @@ export function ManualBooking({
         </button>
       )}
       <label className="fld2">
-        Avans primit (lei)
-        <small>Cât a dat deja: avansul sau tot. Lăsați gol dacă n-a dat nimic.</small>
+        Avans primit, în total (lei)
+        <small>Cât a dat omul deodată pentru toată rezervarea, oricâte camere ar fi. Lăsați gol dacă n-a dat nimic.</small>
         <input type="number" inputMode="numeric" min={0} value={paid} onChange={(e) => setPaid(e.target.value)} />
       </label>
       <label className="fld2">
