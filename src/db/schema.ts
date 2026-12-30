@@ -95,6 +95,8 @@ export const bookings = sqliteTable(
     accessKey: text("access_key").notNull().default(""),
     // When the host last changed the status: the guest is told a few minutes later, so an undo sends nothing.
     statusAt: text("status_at").notNull().default(""),
+    // Several rooms booked together share the code of the first one; "" for a booking on its own.
+    groupCode: text("group_code").notNull().default(""),
   },
   (t) => [index("bookings_unit_dates_idx").on(t.unitId, t.checkIn, t.checkOut), index("bookings_email_idx").on(t.email)],
 );

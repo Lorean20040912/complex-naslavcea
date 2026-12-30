@@ -1,0 +1,1 @@
+ALTER TABLE `bookings` ADD `group_code` text DEFAULT '' NOT NULL;

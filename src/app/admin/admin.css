@@ -184,3 +184,6 @@
 .pin input{width:100%;max-width:150px;text-align:center;font:700 32px var(--serif);color:var(--dark);border:2px solid var(--goldl);border-radius:8px;padding:6px 4px;background:#fff}
 .pin span{font:700 22px var(--serif);color:var(--dark)}
 .psave{width:100%;margin-top:10px}
+
+/* rooms booked together */
+.rc .grp{color:#4a542b;font-weight:600}

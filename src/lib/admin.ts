@@ -26,6 +26,8 @@ export type AdminBooking = {
   amountPaid: number;
   status: s.BookingStatus;
   seen: boolean;
+  /** Rooms booked together share the first room's code; "" for a booking on its own. */
+  groupCode: string;
 };
 export type AdminUnit = {
   id: number;
@@ -96,6 +98,7 @@ export async function loadParts(parts: readonly Part[] = PARTS): Promise<Partial
         out.bookings = rows.map((b) => ({
           id: b.id,
           code: b.code,
+          groupCode: b.groupCode,
           unitId: b.unitId,
           checkIn: b.checkIn,
           checkOut: b.checkOut,

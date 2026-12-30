@@ -68,3 +68,41 @@ export function amountDue(total: number, method: "card" | "sepa" | "arrival", pa
   if (method === "arrival") return 0;
   return part === "deposit" ? Math.round((total * depositPct) / 100) : total;
 }
+
+/**
+ * Spreads the guests over several rooms booked together: everyone gets a bed, each room at least one guest,
+ * filling the rooms in order. Returns null when they do not fit.
+ */
+export function splitGuests(capacities: number[], guests: number): number[] | null {
+  const total = capacities.reduce((a, c) => a + c, 0);
+  if (guests < capacities.length || guests > total) return null;
+  const out = capacities.map(() => 1);
+  let left = guests - capacities.length;
+  for (let i = 0; i < capacities.length && left > 0; i++) {
+    const add = Math.min(left, capacities[i] - 1);
+    out[i] += add;
+    left -= add;
+  }
+  return out;
+}
+
+/**
+ * Several rooms of one guesthouse booked together: the rooms are priced one by one with their share of guests,
+ * the extras once, for all the guests (they are attached to the first room).
+ */
+export function quoteMany(
+  units: PriceUnit[],
+  seasons: Seasons,
+  checkIn: string,
+  checkOut: string,
+  split: number[],
+  allExtras: PriceExtra[],
+  chosen: string[],
+): { rooms: Quote[]; total: Quote } {
+  const guests = split.reduce((a, g) => a + g, 0);
+  const rooms = units.map((u, i) => quote(u, seasons, checkIn, checkOut, split[i], 1, allExtras, []));
+  const ex = quote(units[0], seasons, checkIn, checkOut, guests, 1, allExtras, chosen);
+  rooms[0] = { ...rooms[0], extras: ex.extras, extrasTotal: ex.extrasTotal, total: rooms[0].lodging + ex.extrasTotal };
+  const lodging = rooms.reduce((a, r) => a + r.lodging, 0);
+  return { rooms, total: { ...ex, lodging, total: lodging + ex.extrasTotal } };
+}

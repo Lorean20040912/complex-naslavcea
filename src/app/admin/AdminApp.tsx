@@ -255,6 +255,11 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
         <p>Telefon: {b.phone}</p>
         {b.email && <p>Email: {b.email}</p>}
         {b.message && <p>Mesaj: {b.message}</p>}
+        {b.groupCode && (
+          <p className="grp">
+            🔗 Rezervată împreună cu {data.bookings.filter((x) => x.groupCode === b.groupCode && x.id !== b.id).map((x) => unitName(x.unitId)).join(", ")}
+          </p>
+        )}
         <p className="note">Cod: {b.code}</p>
         {holding && (
           <div className="acts">

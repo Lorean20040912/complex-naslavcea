@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, nightsBetween, parseDay, todayInMoldova } from "@/lib/dates";
-import { amountDue, extraFits, isWinter, quote } from "@/lib/pricing";
+import { amountDue, extraFits, isWinter, quote, quoteMany, splitGuests } from "@/lib/pricing";
 import { fill, lei, type Dict, type Locale } from "@/lib/i18n";
 import type { SiteData } from "@/lib/data";
 import { maxPeople, perWord, shortName } from "@/lib/units";
@@ -30,6 +30,8 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
   const dlg = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState(1);
   const [unitSlug, setUnitSlug] = useState(data.units[0]?.slug ?? "");
+  // More rooms of the same guesthouse booked together with `unitSlug` (ticked one by one, or the whole guesthouse).
+  const [more, setMore] = useState<string[]>([]);
   const [checkIn, setIn] = useState<string | null>(null);
   const [checkOut, setOut] = useState<string | null>(null);
   const [month, setMonth] = useState("");
@@ -46,19 +48,34 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
   const [done, setDone] = useState<Done | null>(null);
 
   const unit = data.units.find((u) => u.slug === unitSlug) ?? data.units[0];
-  const maxGuests = unit.kind === "camping" ? unit.capacity * quantity : maxPeople(unit);
+  const rooms = [unit, ...more.map((x) => data.units.find((u) => u.slug === x)!).filter(Boolean)];
+  const multi = rooms.length > 1;
+  const maxGuests = multi ? rooms.reduce((a, u) => a + u.capacity, 0) : unit.kind === "camping" ? unit.capacity * quantity : maxPeople(unit);
+  const minGuests = multi ? rooms.length : unit.minGuests;
+  const label = multi
+    ? `${data.properties.find((p) => p.slug === unit.property)?.name ?? ""} · ${rooms.map((u) => shortName(u.name[lang])).join(", ")}`
+    : unit.name[lang];
   const extras = data.extras.filter((x) => extraFits(x.slug, unit));
   const [propSlug, setPropSlug] = useState(unit.property);
   const propUnits = data.units.filter((u) => u.property === propSlug);
+  const propRooms = propUnits.filter((u) => u.kind === "house");
   const nights = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0;
   const q = useMemo(
-    () => (checkIn && checkOut ? quote(unit, data.seasons, checkIn, checkOut, guests, quantity, data.extras, chosen) : null),
-    [unit, data, checkIn, checkOut, guests, quantity, chosen],
+    () => {
+      if (!checkIn || !checkOut) return null;
+      if (!multi) return quote(unit, data.seasons, checkIn, checkOut, guests, quantity, data.extras, chosen);
+      const split = splitGuests(rooms.map((u) => u.capacity), Math.max(minGuests, Math.min(guests, maxGuests)));
+      return split ? quoteMany(rooms, data.seasons, checkIn, checkOut, split, data.extras, chosen).total : null;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [unit, more, data, checkIn, checkOut, guests, quantity, chosen],
   );
   const due = q ? amountDue(q.total, method, part, data.depositPct) : 0;
 
-  async function loadBusy(slug: string, fresh = false) {
-    const b = await getBusy(slug, fresh);
+  /** The nights taken in any of the chosen rooms. */
+  async function loadBusy(slugs: string | string[], fresh = false) {
+    const list = await Promise.all((Array.isArray(slugs) ? slugs : [slugs]).map((x) => getBusy(x, fresh)));
+    const b = new Set(list.flatMap((x) => [...x]));
     setBusy(b);
     return b;
   }
@@ -76,6 +93,7 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
       setDone(null);
       setNote("");
       setUnitSlug(slug);
+      setMore([]);
       setPropSlug(u.property);
       setQuantity(1);
       setGuests(Math.max(u.minGuests, Math.min(o.guests ?? 2, maxPeople(u))));
@@ -98,18 +116,32 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
 
-  async function pickUnit(slug: string) {
-    const u = data.units.find((x) => x.slug === slug)!;
-    setUnitSlug(slug);
-    setPropSlug(u.property);
+  /** Chooses the rooms: one, several of the same guesthouse, or all of them. */
+  async function pickRooms(slugs: string[]) {
+    const [first, ...rest] = slugs;
+    const us = slugs.map((x) => data.units.find((u) => u.slug === x)!);
+    setUnitSlug(first);
+    setMore(rest);
+    setPropSlug(us[0].property);
     setQuantity(1);
-    setGuests((g) => Math.max(u.minGuests, Math.min(g, maxPeople(u))));
-    const b = await loadBusy(slug);
+    const max = us.length > 1 ? us.reduce((a, u) => a + u.capacity, 0) : maxPeople(us[0]);
+    const min = us.length > 1 ? us.length : us[0].minGuests;
+    setGuests((g) => Math.max(min, Math.min(g, max)));
+    const b = await loadBusy(slugs);
     if (checkIn && checkOut && !rangeFree(b, checkIn, checkOut)) {
       setIn(null);
       setOut(null);
       setNote(t.notFree);
     }
+  }
+  const pickUnit = (slug: string) => pickRooms([slug]);
+  /** A room's tick: rooms of one guesthouse add up; a tent place or the attic is chosen on its own. */
+  function toggleRoom(slug: string) {
+    const u = data.units.find((x) => x.slug === slug)!;
+    const sel = [unit.slug, ...more];
+    if (u.kind !== "house" || unit.kind !== "house" || u.property !== unit.property) return pickRooms([slug]);
+    if (sel.includes(slug)) return sel.length > 1 ? pickRooms(sel.filter((x) => x !== slug)) : undefined;
+    return pickRooms(propRooms.map((r) => r.slug).filter((x) => sel.includes(x) || x === slug));
   }
 
   function pickDay(day: string) {
@@ -138,9 +170,10 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           unit: unit.slug,
+          units: multi ? rooms.map((u) => u.slug) : undefined,
           checkIn,
           checkOut,
-          guests,
+          guests: Math.max(minGuests, Math.min(guests, maxGuests)),
           quantity,
           extras: chosen.filter((x) => extraFits(x, unit)),
           ...form,
@@ -151,7 +184,7 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
       });
       const j = await res.json().catch(() => ({}));
       if (res.status === 409) {
-        await loadBusy(unit.slug, true);
+        await loadBusy(rooms.map((u) => u.slug), true);
         setIn(null);
         setOut(null);
         setStep(1);
@@ -164,7 +197,7 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
       }
       setDone(j as Done);
       setStep(5);
-      getBusy(unit.slug, true);
+      rooms.forEach((u) => getBusy(u.slug, true));
     } catch {
       setNote(t.error);
     } finally {
@@ -190,7 +223,7 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
       <div className="sum">
         <div>
           <span>
-            {unit.name[lang]}
+            {label}
             {unit.kind === "camping" && quantity > 1 ? ` × ${quantity}` : ""} · {fmt(checkIn!)} – {fmt(checkOut!)}
           </span>
           <span>
@@ -303,9 +336,29 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
             </button>
           ))}
         </div>
+        {propRooms.length > 1 && (
+          <div className="whole">
+            <span>{t.manyRooms}</span>
+            <button
+              type="button"
+              aria-pressed={propRooms.every((r) => rooms.some((x) => x.slug === r.slug))}
+              onClick={() =>
+                propRooms.every((r) => rooms.some((x) => x.slug === r.slug)) ? pickRooms([propRooms[0].slug]) : pickRooms(propRooms.map((r) => r.slug))
+              }
+            >
+              {t.wholeHouse} ({propRooms.length} {t.roomsWord}, {t.upTo} {propRooms.reduce((a, r) => a + r.capacity, 0)} {t.pers})
+            </button>
+          </div>
+        )}
         <div className="opts">
           {propUnits.map((u) => (
-            <button type="button" key={u.slug} className="opt" aria-pressed={u.slug === unit.slug} onClick={() => pickUnit(u.slug)}>
+            <button
+              type="button"
+              key={u.slug}
+              className={`opt${u.kind === "house" && propRooms.length > 1 ? " tick" : ""}`}
+              aria-pressed={rooms.some((x) => x.slug === u.slug)}
+              onClick={() => toggleRoom(u.slug)}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {u.photos[0] && <img src={u.photos[0].src} alt="" />}
               <div>
@@ -355,8 +408,8 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
           <label htmlFor="bG">
             {t.guests} ({t.max} {maxGuests})
           </label>
-          <select id="bG" value={Math.min(guests, maxGuests)} onChange={(e) => setGuests(Number(e.target.value))}>
-            {Array.from({ length: maxGuests - unit.minGuests + 1 }, (_, i) => unit.minGuests + i).map((n) => (
+          <select id="bG" value={Math.max(minGuests, Math.min(guests, maxGuests))} onChange={(e) => setGuests(Number(e.target.value))}>
+            {Array.from({ length: maxGuests - minGuests + 1 }, (_, i) => minGuests + i).map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>
@@ -391,7 +444,7 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
         <button
           className="btn"
           onClick={() => {
-            setGuests(Math.min(guests, maxGuests));
+            setGuests(Math.max(minGuests, Math.min(guests, maxGuests)));
             setStep(3);
           }}
         >
@@ -511,7 +564,7 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
           {t.thanks}
           {form.name.trim() ? `, ${form.name.trim().split(/\s+/)[0]}` : ""}!
         </h3>
-        <p>{fill(t.codeLine, { code: done.code, unit: unit.name[lang], from: fmt(checkIn!), to: fmt(checkOut!) })}</p>
+        <p>{fill(t.codeLine, { code: done.code, unit: label, from: fmt(checkIn!), to: fmt(checkOut!) })}</p>
         {done.sepa && (
           <div className="sepa">
             {fill(t.sepaLine, { amount: lei(done.amountDue, lang) })}
