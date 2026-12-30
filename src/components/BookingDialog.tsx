@@ -177,6 +177,7 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
           quantity,
           extras: chosen.filter((x) => extraFits(x, unit)),
           ...form,
+          email: form.email.trim(),
           payMethod: method,
           payPart: part,
           lang,
@@ -470,7 +471,7 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
         </div>
         <div className="fld">
           <label htmlFor="bE">{t.email}</label>
-          <input id="bE" type="email" autoComplete="email" inputMode="email" required value={form.email} onChange={set("email")} />
+          <input id="bE" type="email" autoComplete="email" inputMode="email" value={form.email} onChange={set("email")} />
         </div>
         <div className="fld">
           <label htmlFor="bM">{t.message}</label>
@@ -489,7 +490,7 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
         <button
           className="btn"
           onClick={() => {
-            if (form.name.trim().length < 2 || form.phone.trim().length < 6 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+            if (form.name.trim().length < 2 || form.phone.trim().length < 6 || (form.email.trim() !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))) {
               setNote(t.needNamePhone);
               return;
             }
@@ -586,7 +587,7 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
             </a>
           </p>
         )}
-        <p className="note">✉️ {fill(d.trips.mailedTo, { email: form.email.trim() })}</p>
+        {form.email.trim() && <p className="note">✉️ {fill(d.trips.mailedTo, { email: form.email.trim() })}</p>}
         <p className="note">
           <a href={`tel:${data.phone.replace(/\s/g, "")}`}>{data.phone}</a>
         </p>

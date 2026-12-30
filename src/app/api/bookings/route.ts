@@ -23,7 +23,8 @@ const Body = z.object({
   extras: z.array(z.string().max(60)).max(20).default([]),
   name: z.string().trim().min(2).max(120),
   phone: z.string().trim().min(6).max(40),
-  email: z.email().max(200).transform((e) => e.trim().toLowerCase()),
+  // Not everyone has an email: then the host simply calls.
+  email: z.union([z.literal(""), z.email().max(200)]).default("").transform((e) => e.trim().toLowerCase()),
   message: z.string().max(2000).default(""),
   payMethod: z.enum(["card", "sepa", "arrival"]),
   payPart: z.enum(["deposit", "full"]),
