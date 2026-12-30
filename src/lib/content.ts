@@ -71,20 +71,19 @@ export const HOUSES: House[] = [
     name: "Casa cu Pâine și Sare",
     motto: t("gustul ospitalității", "вкус гостеприимства", "the taste of hospitality"),
     intro: t(
-      "Aici gastronomia tradițională se îmbină cu relaxarea. Beciul amenajat pentru degustări, terasa cu vedere spre Nistru, spațiile pentru întâlniri și evenimente și camera salină cu sare de Himalaya completează experiența.",
-      "Здесь традиционная кухня сочетается с отдыхом. Погреб для дегустаций, терраса с видом на Днестр, залы для встреч и мероприятий и соляная комната с гималайской солью дополняют впечатления.",
-      "Here traditional food meets rest. The cellar set up for tastings, the terrace overlooking the Dniester, the rooms for meetings and events and the Himalayan salt room complete the stay.",
+      "Aici gastronomia tradițională se îmbină cu relaxarea. Beciul amenajat pentru degustări, terasa cu vedere spre Nistru, și spațiile pentru întâlniri și evenimente completează experiența.",
+      "Здесь традиционная кухня сочетается с отдыхом. Погреб для дегустаций, терраса с видом на Днестр и залы для встреч и мероприятий дополняют впечатления.",
+      "Here traditional food meets rest. The cellar set up for tastings, the terrace overlooking the Dniester and the rooms for meetings and events complete the stay.",
     ),
     cover: pic("s-degust-1", "Beciul de la Nord, cu rafturi pline de borcane de casă", "Северный погреб с полками, полными домашних банок", "The North Cellar, with shelves full of home-made jars"),
     facilities: {
-      ro: ["Sala de banchet „Casa Mare”, 40 de locuri", "Sala de banchet „Casa Mică”, 20 de locuri", "Sala de conferințe", "Beciul de la Nord", "Salină", "Terasă", "Ogradă amenajată cu mobilier de grădină"],
-      ru: ["Банкетный зал «Каса Маре», 40 мест", "Банкетный зал «Каса Микэ», 20 мест", "Конференц-зал", "Северный погреб", "Соляная комната", "Терраса", "Двор с садовой мебелью"],
-      en: ["„Casa Mare” banquet hall, 40 seats", "„Casa Mică” banquet hall, 20 seats", "Conference room", "The North Cellar", "Salt room", "Terrace", "Yard with garden furniture"],
+      ro: ["Sala de banchet „Casa Mare”, 40 de locuri", "Sala de banchet „Casa Mică”, 20 de locuri", "Sala de conferințe", "Beciul de la Nord", "Terasă", "Ogradă amenajată cu mobilier de grădină"],
+      ru: ["Банкетный зал «Каса Маре», 40 мест", "Банкетный зал «Каса Микэ», 20 мест", "Конференц-зал", "Северный погреб", "Терраса", "Двор с садовой мебелью"],
+      en: ["„Casa Mare” banquet hall, 40 seats", "„Casa Mică” banquet hall, 20 seats", "Conference room", "The North Cellar", "Terrace", "Yard with garden furniture"],
     },
     photos: [
       pic("s-degust-3", "Beciul de la Nord: masa de degustare și scara cu covor", "Северный погреб: дегустационный стол и лестница с ковром", "The North Cellar: the tasting table and the carpeted stairs"),
       pic("s-mica-1", "Sala „Casa Mică”, cu acoperiș de stuf și masă cu pâine și flori", "Зал «Каса Микэ» с камышовой крышей и столом с хлебом и цветами", "The „Casa Mică” hall, with a reed roof and a table with bread and flowers"),
-      pic("s-salina-2", "Camera salină, cu șezlonguri de lemn și perete de sare", "Соляная комната с деревянными шезлонгами и стеной из соли", "The salt room, with wooden loungers and a salt wall"),
       pic("s-mare-1", "Sala „Casa Mare”, cu ștergare și bănci de lemn", "Зал «Каса Маре» с рушниками и деревянными скамьями", "The „Casa Mare” hall, with embroidered towels and wooden benches"),
       pic("s-mica-3", "Cuptorul de lut din sala „Casa Mică”", "Глиняная печь в зале «Каса Микэ»", "The clay oven in the „Casa Mică” hall"),
       pic("s-conf", "Sala de conferințe, cu scaune roșii", "Конференц-зал с красными стульями", "The conference room, with red chairs"),
@@ -294,24 +293,6 @@ export const SERVICES: Service[] = [
       pic("s-degust-1", "Rafturi cu borcane de casă, sub bolți albastre", "Полки с домашними банками под голубыми сводами", "Shelves of home-made jars under blue arches"),
       pic("s-degust-2", "Masa cu ulcioare și rafturile cu borcane", "Стол с кувшинами и полки с банками", "The table with jugs and the shelves of jars"),
       pic("s-degust-4", "Sită veche cu măceșe, pe peretele alb", "Старое сито с шиповником на белой стене", "An old sieve with rose hips on the white wall"),
-    ],
-  },
-  {
-    slug: "salina",
-    title: t("Salină", "Соляная комната", "Salt room"),
-    short: t("Cameră cu sare de Himalaya, pentru odihnă și respirație ușoară", "Комната с гималайской солью для отдыха", "A Himalayan salt room, for rest"),
-    at: "casa-cu-paine-si-sare",
-    text: [
-      t(
-        "Camera salină cu sare de Himalaya, cu șezlonguri de lemn, este un loc liniștit de odihnă după o zi de drumeții.",
-        "Соляная комната с гималайской солью и деревянными шезлонгами — тихое место отдыха после дня прогулок.",
-        "The Himalayan salt room, with wooden loungers, is a quiet place to rest after a day of walking.",
-      ),
-    ],
-    cover: pic("s-salina-1", "Camera salină, cu șezlonguri de lemn sub bolta de sare", "Соляная комната с деревянными шезлонгами под соляным сводом", "The salt room, with wooden loungers under the salt arch"),
-    photos: [
-      pic("s-salina-2", "Șezlonguri lângă peretele de sare luminat", "Шезлонги у подсвеченной соляной стены", "Loungers by the lit salt wall"),
-      pic("s-salina-3", "Peretele din cărămizi de sare", "Стена из соляных кирпичей", "The wall of salt bricks"),
     ],
   },
   {

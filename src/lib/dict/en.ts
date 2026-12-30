@@ -4,7 +4,7 @@ const en: Dict = {
   meta: {
     title: "Naslavcea Rural Tourist Complex · four guesthouses on the Dniester",
     description:
-      "Four traditional homesteads in Naslavcea, Moldova's northernmost village: rooms, banquet halls, corporate stays, tastings, a salt room and a gazebo overlooking the Dniester. Book online.",
+      "Four traditional homesteads in Naslavcea, Moldova's northernmost village: rooms, banquet halls, corporate stays, tastings and a gazebo overlooking the Dniester. Book online.",
   },
   nav: { allHouses: "All guesthouses", about: "About us", houses: "Stay", services: "Services", places: "Places to visit", gallery: "Photos", misc: "More", contact: "Contact", book: "Book", menu: "Menu", privacy: "Privacy", myTrips: "My bookings", admin: "Host panel", lang: "Language" },
   brand: "Complex Turistic Rural Naslavcea",
@@ -26,7 +26,7 @@ const en: Dict = {
     items: [
       { b: "Rustic rooms", t: "The 4 guesthouses, furnished in traditional style, blend solid wood, folk textiles and handmade details: the comfort of a house of old." },
       { b: "The kitchen", t: "Fully equipped, with rustic furniture, a fridge and everything you need to cook just like grandma." },
-      { b: "Rest and pampering", t: "A reviving sauna, the salt room and a pool carved into natural stone, its clear water soothing the senses." },
+      { b: "Rest and pampering", t: "A reviving sauna and a pool carved into natural stone, its clear water soothing the senses." },
       { b: "Storybook evenings", t: "Friends around the barbecue, the smell of woodsmoke and freshly cooked food under the stars." },
     ],
     storyTitle: "Our story",

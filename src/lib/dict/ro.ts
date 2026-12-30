@@ -2,7 +2,7 @@ const ro = {
   meta: {
     title: "Complex Turistic Rural Naslavcea · patru pensiuni pe malul Nistrului",
     description:
-      "Patru gospodării tradiționale în Naslavcea, cel mai nordic sat al Moldovei: cazare, săli de banchet, corporative, degustări, salină și foișor cu vedere spre Nistru. Rezervare online.",
+      "Patru gospodării tradiționale în Naslavcea, cel mai nordic sat al Moldovei: cazare, săli de banchet, corporative, degustări și foișor cu vedere spre Nistru. Rezervare online.",
   },
   nav: { allHouses: "Toate pensiunile", about: "Despre noi", houses: "Cazare", services: "Servicii", places: "Locuri de vizitat", gallery: "Galeria foto", misc: "Diverse", contact: "Contacte", book: "Rezervă", menu: "Meniu", privacy: "Confidențialitate", myTrips: "Rezervările mele", admin: "Panoul gazdei", lang: "Limba" },
   brand: "Complex Turistic Rural Naslavcea",
@@ -24,7 +24,7 @@ const ro = {
     items: [
       { b: "Odăi rustice", t: "Cele 4 pensiuni, amenajate în stil tradițional, îmbină lemnul masiv, țesăturile populare și detaliile artizanale: confortul unei case de odinioară." },
       { b: "Bucătăria", t: "Complet echipată, cu mobilier rustic, frigider și tot ce trebuie ca să pregătiți bucate exact ca la bunica." },
-      { b: "Relaxare și răsfăț", t: "Sauna revigorantă, salina și bazinul sculptat în piatră naturală, unde apa limpede vă mângâie simțurile." },
+      { b: "Relaxare și răsfăț", t: "Sauna revigorantă și bazinul sculptat în piatră naturală, unde apa limpede vă mângâie simțurile." },
       { b: "Seri de poveste", t: "Prietenii adunați în jurul mangalului, miros de lemn ars și bucate proaspăt gătite, sub cerul înstelat." },
     ],
     storyTitle: "Povestea complexului",

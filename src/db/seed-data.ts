@@ -35,6 +35,7 @@ const BEDS = {
   double: t("1 pat matrimonial", "1 двуспальная кровать", "1 double bed"),
   singleLejanca: t("1 pat de o persoană și o lejancă de 2 locuri", "1 односпальная кровать и лежанка на 2 места", "1 single bed and a traditional stove-bed for 2"),
   doubleSingle: t("1 pat matrimonial și 1 pat de o persoană", "1 двуспальная и 1 односпальная кровать", "1 double bed and 1 single bed"),
+  doubleStove: t("1 pat matrimonial și loc pe cuptor", "1 двуспальная кровать и место на печи", "1 double bed and a place on the traditional stove"),
   twoDouble: t("2 paturi matrimoniale", "2 двуспальные кровати", "2 double beds"),
   fourSingle: t("4 paturi de o persoană", "4 односпальные кровати", "4 single beds"),
   nineSofas: t("9 canapele de o persoană", "9 односпальных диванов", "9 single sofa beds"),
@@ -90,7 +91,7 @@ export const ROOMS: Room[] = [
     photos: [["p1-camera-4", "Odaia albastră din casa mică, cu cuptor tradițional și pat cu dantelă", "Голубая комната в маленьком доме: традиционная печь и кровать с кружевом", "The blue room of the little house, with a traditional stove and a lace-covered bed"], P1_BATH],
   },
   {
-    prop: "casa-cu-paine-si-sare", slug: "ps-camera-1", room: room(1), beds: BEDS.double, capacity: 2, priceMode: "per_unit", price: 1000, winter: 1200, breakfast: true,
+    prop: "casa-cu-paine-si-sare", slug: "ps-camera-1", room: room(1), beds: BEDS.doubleStove, capacity: 3, priceMode: "per_unit", price: 1000, winter: 1200, breakfast: true,
     extra: [BATH_TWO], sort: 21,
     photos: [["p2-camera-1", "Pat matrimonial sub scoarță cu trandafiri, masă cu față de masă croșetată", "Двуспальная кровать под ковром с розами, стол с вязаной скатертью", "A double bed under a rose rug, and a table with a crocheted cloth"]],
   },
@@ -100,7 +101,7 @@ export const ROOMS: Room[] = [
     photos: [["p2-camera-2", "Pat cu cuvertură albă brodată și scoarță țesută pe perete", "Кровать с белым вышитым покрывалом и тканым ковром на стене", "A bed with a white embroidered cover and a woven rug on the wall"]],
   },
   {
-    prop: "casa-cu-paine-si-sare", slug: "ps-camera-3", room: room(3), beds: BEDS.double, capacity: 2, priceMode: "per_unit", price: 1000, winter: 1200, breakfast: true,
+    prop: "casa-cu-paine-si-sare", slug: "ps-camera-3", room: room(3), beds: BEDS.twoDouble, capacity: 4, priceMode: "per_unit", price: 1000, winter: 1200, breakfast: true,
     extra: [BATH_TWO], sort: 23,
     photos: [
       ["p2-camera-3", "Pat cu perne brodate și laviță cu scoarțe, sub tavan cu grinzi", "Кровать с вышитыми подушками и лавка с коврами под балками потолка", "A bed with embroidered pillows and a rug-covered bench under the beams"],
@@ -108,7 +109,7 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    prop: "casa-cu-paine-si-sare", slug: "ps-camera-4", room: room(4), beds: BEDS.twoDouble, capacity: 4, priceMode: "per_unit", price: 1000, winter: 1200, breakfast: false,
+    prop: "casa-cu-paine-si-sare", slug: "ps-camera-4", room: room(4), beds: BEDS.double, capacity: 2, priceMode: "per_unit", price: 1000, winter: 1200, breakfast: false,
     extra: [BATH_TWO], sort: 24,
     photos: [
       ["p2-camera-4", "Pat cu cuvertură croșetată sub o scoarță veche cu căprioară", "Кровать с вязаным покрывалом под старинным ковром с оленем", "A bed with a crocheted cover under an old rug with a deer"],
@@ -361,6 +362,34 @@ export async function upgradePrices2(db: DB) {
         .returning();
       const ph = await tx.select().from(s.photos).where(eq(s.photos.unitId, camp.id));
       if (ph.length) await tx.insert(s.photos).values(ph.map((p) => ({ unitId: u.id, src: p.src, alt: p.alt, sort: p.sort })));
+    }
+    await tx.insert(s.settings).values({ key: KEY, value: V }).onConflictDoUpdate({ target: s.settings.key, set: { value: V } });
+  });
+}
+
+/**
+ * Casa cu Pâine și Sare, as the host described the rooms (setting `rooms3`, once):
+ * room 1 sleeps 3 (a double bed and a place on the stove), room 3 sleeps 4 (2 double beds), room 4 sleeps 2 (1 double bed).
+ */
+export async function upgradeRooms3(db: DB) {
+  const KEY = "rooms3", V = "2";
+  const [done] = await db.select().from(s.settings).where(eq(s.settings.key, KEY));
+  if (done?.value === V) return;
+  const beds = Object.values(BEDS);
+  const plan: [string, number, (typeof beds)[number]][] = [
+    ["ps-camera-1", 3, BEDS.doubleStove],
+    ["ps-camera-3", 4, BEDS.twoDouble],
+    ["ps-camera-4", 2, BEDS.double],
+  ];
+  await db.transaction(async (tx) => {
+    for (const [slug, capacity, bed] of plan) {
+      const [u] = await tx.select().from(s.units).where(eq(s.units.slug, slug));
+      if (!u) continue;
+      const fix = (xs: string[], lang: "ro" | "ru" | "en") => xs.map((x) => (beds.some((b) => b[lang] === x) ? bed[lang] : x));
+      await tx
+        .update(s.units)
+        .set({ capacity, rooms: join(places(capacity), bed), features: { ro: fix(u.features.ro, "ro"), ru: fix(u.features.ru, "ru"), en: fix(u.features.en, "en") } })
+        .where(eq(s.units.id, u.id));
     }
     await tx.insert(s.settings).values({ key: KEY, value: V }).onConflictDoUpdate({ target: s.settings.key, set: { value: V } });
   });
