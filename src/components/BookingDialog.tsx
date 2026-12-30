@@ -431,7 +431,7 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
         <button
           className="btn"
           onClick={() => {
-            if (form.name.trim().length < 2 || form.phone.trim().length < 6 || !/^[^s@]+@[^s@]+.[^s@]+$/.test(form.email.trim())) {
+            if (form.name.trim().length < 2 || form.phone.trim().length < 6 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
               setNote(t.needNamePhone);
               return;
             }
