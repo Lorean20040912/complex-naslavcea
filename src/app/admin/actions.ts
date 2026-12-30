@@ -8,12 +8,13 @@ import { Op, OpError, applyOp, loadParts, partsOf, type AdminData } from "@/lib/
 import { changedSince, currentRevs, touch, type Revs } from "@/lib/rev";
 import { todayInMoldova } from "@/lib/dates";
 import { hashPassword, verifyPassword } from "@/lib/password";
+import { tgDisconnect, tgFindChats, tgRemoveChat, tgSetToken, tgStatus, tgTest, type TgStatus } from "@/lib/telegram";
 
 export async function loginAction(_: string | null, form: FormData): Promise<string | null> {
   const r = await login(String(form.get("username") ?? "").trim(), String(form.get("password") ?? ""));
   if (r === "locked") return "Prea multe încercări. Așteptați 10 minute.";
   if (r === "wrong") return "Numele sau parola nu se potrivesc.";
-  redirect("/admin");
+  redirect(form.get("v") === "rez" ? "/admin?v=rez" : "/admin");
 }
 
 export async function logoutAction() {
@@ -68,4 +69,46 @@ export async function changePassword(oldPw: string, newPw: string): Promise<stri
   if (!verifyPassword(oldPw, a.passwordHash)) return "Parola veche nu se potrivește.";
   await db.update(s.admins).set({ passwordHash: hashPassword(newPw) }).where(eq(s.admins.id, me.id));
   return null;
+}
+
+// ---- Telegram: messages about new bookings, connected by the host herself ----
+
+export type TgResult = { ok: true; status: TgStatus; msg?: string } | { ok: false; error: string };
+
+export async function telegramStatus(): Promise<TgStatus> {
+  await requireAdmin();
+  return tgStatus();
+}
+
+export async function telegramToken(token: string): Promise<TgResult> {
+  await requireAdmin();
+  const r = await tgSetToken(String(token).slice(0, 200));
+  return r.ok ? { ok: true, status: r.status, msg: `Botul @${r.status.bot} e legat. Acum faceți pasul 2.` } : r;
+}
+
+export async function telegramFind(): Promise<TgResult> {
+  await requireAdmin();
+  const r = await tgFindChats();
+  if (!r.ok) return r;
+  if (!r.added.length)
+    return r.status.chats.length
+      ? { ok: true, status: r.status, msg: "Nu a apăsat nimeni nou „Start”. Cei de mai jos primesc deja mesajele." }
+      : { ok: false, error: "Încă nu văd pe nimeni. Deschideți botul, apăsați „Start” (sau scrieți-i /start), apoi apăsați din nou aici." };
+  return { ok: true, status: r.status, msg: `Gata! ${r.added.map((c) => c.name).join(", ")} va primi mesajele. Uitați-vă în Telegram.` };
+}
+
+export async function telegramTest(): Promise<TgResult> {
+  await requireAdmin();
+  const n = await tgTest();
+  return n ? { ok: true, status: await tgStatus(), msg: "Mesajul de probă a plecat. Uitați-vă în Telegram." } : { ok: false, error: "Mesajul nu a plecat. Verificați pașii 1 și 2." };
+}
+
+export async function telegramRemove(id: number): Promise<TgResult> {
+  await requireAdmin();
+  return { ok: true, status: await tgRemoveChat(Number(id)), msg: "Nu mai primește mesaje." };
+}
+
+export async function telegramDisconnect(): Promise<TgResult> {
+  await requireAdmin();
+  return { ok: true, status: await tgDisconnect(), msg: "Telegram a fost deconectat." };
 }

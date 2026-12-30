@@ -68,6 +68,13 @@ header.clear .nav nav.links a{color:#fff}
 header.clear .lang a{color:rgba(255,255,255,.75)}
 header.clear .lang a[aria-current=true]{color:#fff;border-bottom-color:#fff}
 .hbook{min-height:42px;padding:0 20px;font-size:12.5px}
+/* a small key to the host's panel, quiet next to the languages */
+.hadm{flex:none;display:grid;place-items:center;width:34px;height:34px;color:var(--mute);border-radius:50%;transition:color .5s ease,background-color .25s}
+.hadm svg{width:19px;height:19px}
+.hadm:hover{color:var(--dark);background:var(--tint)}
+header.clear .hadm{color:rgba(255,255,255,.8)}
+header.clear .hadm:hover{color:#fff;background:rgba(255,255,255,.12)}
+@media(max-width:1365px){.hadm{display:none}}
 header.clear .hbook{color:#fff;border-color:rgba(255,255,255,.85)}
 header.clear .hbook:hover{background:#fff;color:var(--dark)}
 .burger{display:none;flex:none;width:50px;height:50px;border:0;background:var(--gold);flex-direction:column;align-items:center;justify-content:center;gap:6px;-webkit-tap-highlight-color:transparent}
@@ -75,7 +82,7 @@ header.clear .hbook:hover{background:#fff;color:var(--dark)}
 .nav > *,.nav nav.links > *{flex:none}
 .nav .logo{flex:0 1 auto}
 @media(max-width:1279px){
-  .nav nav.links,.nav .lang,.hbook{display:none}
+  .nav nav.links,.nav .lang,.hbook,.hadm{display:none}
   .burger{display:flex}
 }
 /* phone: the same bar as on a computer, always there. Over the big photo it is clear (white logo, olive menu
@@ -136,8 +143,8 @@ header.clear .hbook:hover{background:#fff;color:var(--dark)}
 .dd{position:relative;display:flex}
 .dd > a{display:inline-flex;align-items:center;gap:6px}
 .dd .car{flex:none;width:9px;height:6px;transition:transform .3s}
-/* laptops: a little tighter, so the logo and the links never touch */
-@media(min-width:1280px) and (max-width:1420px){
+/* computers: the bar is never wider than 1440px, so the letters stay a little tighter and the logo never touches the links */
+@media(min-width:1280px){
   .nav{gap:13px}
   .nav nav.links{gap:11px}
   .nav nav.links a{font-size:13.5px;letter-spacing:.06em}

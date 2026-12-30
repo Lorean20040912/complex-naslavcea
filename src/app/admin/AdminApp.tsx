@@ -3,12 +3,27 @@
 import { useEffect, useRef, useState } from "react";
 import type { AdminBooking, AdminData, Op } from "@/lib/admin";
 import { addDays, eachNight, nightsBetween, parseDay } from "@/lib/dates";
-import { changePassword, logoutAction, markSeen, runOp, sync, type Patch } from "./actions";
+import {
+  changePassword,
+  logoutAction,
+  markSeen,
+  runOp,
+  sync,
+  telegramDisconnect,
+  telegramFind,
+  telegramRemove,
+  telegramStatus,
+  telegramTest,
+  telegramToken,
+  type Patch,
+  type TgResult,
+} from "./actions";
+import type { TgStatus } from "@/lib/telegram";
 import type { Revs } from "@/lib/rev";
 import { houseName, shortName } from "@/lib/units";
 import { Calendars } from "./Calendars";
 
-type View = "home" | "rez" | "cal" | "pret" | "poze" | "setari" | "ajutor" | "leg";
+type View = "home" | "rez" | "cal" | "pret" | "poze" | "setari" | "ajutor" | "leg" | "tg";
 
 const MON = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"];
 const lei = (n: number) => `${Math.round(n).toLocaleString("ro-RO")} lei`;
@@ -44,7 +59,7 @@ async function shrink(file: File): Promise<Blob> {
   }
 }
 
-export function AdminApp({ initial, revs, who }: { initial: AdminData; revs: Revs; who: string }) {
+export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: AdminData; revs: Revs; who: string; start?: "home" | "rez"; tg: boolean }) {
   const [data, setData] = useState(initial);
   // The versions of the data this screen has; the server sends only the parts that differ.
   const revsRef = useRef(revs);
@@ -52,7 +67,8 @@ export function AdminApp({ initial, revs, who }: { initial: AdminData; revs: Rev
     if (r) revsRef.current = r;
     setData((d) => ({ ...d, ...patch }));
   };
-  const [view, setView] = useState<View>("home");
+  const [view, setView] = useState<View>(start);
+  const [tgOn, setTgOn] = useState(tg);
   const [unitId, setUnitId] = useState(initial.units.find((u) => u.active)?.id ?? 0);
   const [month, setMonth] = useState(initial.today.slice(0, 8) + "01");
   const [sel, setSel] = useState<{ a: string | null; b: string | null }>({ a: null, b: null });
@@ -60,7 +76,8 @@ export function AdminApp({ initial, revs, who }: { initial: AdminData; revs: Rev
   const [toast, setToast] = useState<{ msg: string; err?: boolean } | null>(null);
   const [ask, setAsk] = useState<{ title: string; text: string; yes: string; fn: () => void } | null>(null);
   const [working, setWorking] = useState(false);
-  const [freshIds, setFreshIds] = useState<Set<number>>(new Set());
+  // Opened from the Telegram button: the bookings show at once, the new ones marked "Nouă".
+  const [freshIds, setFreshIds] = useState<Set<number>>(() => new Set(start === "rez" ? initial.bookings.filter((b) => !b.seen).map((b) => b.id) : []));
   const askRef = useRef<HTMLDialogElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -69,6 +86,13 @@ export function AdminApp({ initial, revs, who }: { initial: AdminData; revs: Rev
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(null), err ? 5000 : 2800);
   };
+
+  useEffect(() => {
+    if (start !== "rez") return;
+    window.history.replaceState(null, "", "/admin");
+    const ids = initial.bookings.filter((b) => !b.seen).map((b) => b.id);
+    if (ids.length) markSeen(ids).catch(() => {});
+  }, [start, initial.bookings]);
 
   useEffect(() => {
     if (ask) askRef.current?.showModal();
@@ -324,6 +348,12 @@ export function AdminApp({ initial, revs, who }: { initial: AdminData; revs: Rev
             <p>Nu vine nimeni în următoarele 30 de zile.</p>
           )}
         </section>
+        {!tgOn && (
+          <button className="tghint" onClick={() => go("tg")}>
+            <b>📲 Primiți rezervările pe Telegram</b>
+            <span>Un mesaj pe telefon de fiecare dată când cineva vrea să rezerve. Se leagă o singură dată →</span>
+          </button>
+        )}
         <h3>Ce doriți să faceți?</h3>
         <div className="tiles">
           <button onClick={() => go("cal")}>
@@ -348,6 +378,9 @@ export function AdminApp({ initial, revs, who }: { initial: AdminData; revs: Rev
           </button>
         </div>
         <div className="acts">
+          <button className="big" onClick={() => go("tg")}>
+            📲 Mesaje pe Telegram{tgOn ? " ✓" : ""}
+          </button>
           <button className="big" onClick={() => go("leg")}>
             🌐 Booking și Airbnb
           </button>
@@ -709,6 +742,8 @@ export function AdminApp({ initial, revs, who }: { initial: AdminData; revs: Rev
 
   if (view === "leg") body = <Calendars back={back} say={say} />;
 
+  if (view === "tg") body = <Telegram back={back} say={say} onChange={(st) => setTgOn(st.chats.length > 0 || st.fromEnv)} />;
+
   if (view === "ajutor")
     body = (
       <>
@@ -716,7 +751,7 @@ export function AdminApp({ initial, revs, who }: { initial: AdminData; revs: Rev
         <div className="help">
           <h3>A venit o rezervare</h3>
           <ol>
-            <li>Vă vine mesaj pe Telegram. Apăsați „Rezervări”.</li>
+            <li>Vă vine mesaj pe Telegram. Apăsați butonul „Deschide rezervările” din mesaj.</li>
             <li>Dacă vreți să vorbiți cu omul, apăsați „Sună clientul”.</li>
             <li>Apăsați „Confirmă” sau „Refuză”.</li>
           </ol>
@@ -759,8 +794,16 @@ export function AdminApp({ initial, revs, who }: { initial: AdminData; revs: Rev
               <b>iPhone (Safari):</b> deschideți panoul, apăsați butonul de partajare <b>⬆</b> jos, apoi „Adaugă pe ecranul principal”.
             </li>
           </ol>
-          <p>De acum apăsați iconița „Panou Beciul” și intrați direct, fără să căutați.</p>
-          <p>Panoul se mai deschide și de pe site: cele trei puncte <b>⋮</b> sus, apoi „Panoul gazdei”.</p>
+          <p>De acum apăsați iconița „Panou Naslavcea” și intrați direct, fără să căutați.</p>
+          <p>
+            Panoul se mai deschide și de pe site: pe calculator, iconița cu cheie din dreapta sus; pe telefon, butonul de meniu ☰ sus, apoi „Panoul
+            gazdei”. Îl găsiți și jos de tot, pe ultimul rând al site-ului.
+          </p>
+          <h3>Mesaje pe Telegram</h3>
+          <p>
+            Ca să primiți rezervările pe Telegram, apăsați pe prima pagină „📲 Mesaje pe Telegram” și urmați cei 3 pași. Acolo puteți adăuga și
+            pe altcineva din familie.
+          </p>
           <h3>Nu merge ceva</h3>
           <p>Sunați-l pe cel care v-a făcut site-ul.</p>
         </div>
@@ -884,6 +927,164 @@ function Settings({
       >
         Schimbă parola
       </button>
+    </>
+  );
+}
+
+/**
+ * Connecting Telegram, in three steps the host can do alone on her phone:
+ * make a bot with @BotFather and paste its key, press "Start" in the bot, send a test message.
+ */
+function Telegram({ back, say, onChange }: { back: React.ReactNode; say: (m: string, err?: boolean) => void; onChange: (st: TgStatus) => void }) {
+  const [st, setSt] = useState<TgStatus | null>(null);
+  const [token, setToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [newKey, setNewKey] = useState(false);
+
+  const sayRef = useRef(say);
+  useEffect(() => {
+    sayRef.current = say;
+  });
+  useEffect(() => {
+    telegramStatus()
+      .then(setSt)
+      .catch(() => sayRef.current("Nu am putut citi starea. Verificați internetul.", true));
+  }, []);
+
+  const run = async (p: () => Promise<TgResult>) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const r = await p();
+      if (r.ok) {
+        setSt(r.status);
+        onChange(r.status);
+        if (r.msg) say(r.msg);
+        setNewKey(false);
+        setToken("");
+      } else say(r.error, true);
+    } catch {
+      say("Nu a mers. Verificați internetul și reîncercați.", true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!st)
+    return (
+      <>
+        {back}
+        <p>Se încarcă…</p>
+      </>
+    );
+
+  const askKey = !st.bot || newKey;
+  return (
+    <>
+      {back}
+      <h2>Mesaje pe Telegram</h2>
+      <p>Când cineva rezervă pe site, vă vine imediat un mesaj pe Telegram: cine e, telefonul, ce cameră și ce zile. Se leagă o singură dată.</p>
+
+      {st.chats.length > 0 ? (
+        <div className="tgok">
+          <b>✅ Mesajele vin la:</b>
+          <ul>
+            {st.chats.map((c) => (
+              <li key={c.id}>
+                <span>{c.name}</span>
+                <button
+                  disabled={busy}
+                  onClick={() => window.confirm(`${c.name} nu va mai primi mesaje. Sigur?`) && run(() => telegramRemove(c.id))}
+                >
+                  Scoate
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button className="big yes" disabled={busy} onClick={() => run(telegramTest)}>
+            Trimite un mesaj de probă
+          </button>
+        </div>
+      ) : st.fromEnv ? (
+        <div className="tgok">
+          <b>✅ Mesajele vin deja</b>, prin setările serverului făcute de cel care v-a făcut site-ul. Puteți totuși lega aici botul dumneavoastră.
+          <button className="big yes" disabled={busy} onClick={() => run(telegramTest)}>
+            Trimite un mesaj de probă
+          </button>
+        </div>
+      ) : null}
+
+      <ol className="tgsteps">
+        <li className={st.bot ? "done" : ""}>
+          <b>Faceți botul</b>
+          {askKey ? (
+            <>
+              <span className="hint">
+                Deschideți Telegram și căutați <b>@BotFather</b> (are bifă albastră). Apăsați „Start”, apoi scrieți <b>/newbot</b>. Dați-i un
+                nume, de exemplu <i>Rezervări Naslavcea</i>, apoi un nume care se termină cu „bot”, de exemplu <i>naslavcea_rezervari_bot</i>.
+                BotFather vă trimite o cheie lungă: țineți degetul pe ea, copiați-o și puneți-o aici.
+              </span>
+              <a className="big" href="https://t.me/BotFather" target="_blank" rel="noopener">
+                Deschide @BotFather
+              </a>
+              <label className="fld2">
+                Cheia botului
+                <input
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                  placeholder="123456789:AAH…"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  inputMode="text"
+                />
+              </label>
+              <button className="big yes" disabled={busy || !token.trim()} onClick={() => run(() => telegramToken(token))}>
+                {busy ? "Se verifică…" : "Salvează cheia"}
+              </button>
+            </>
+          ) : (
+            <span className="hint">
+              ✓ Botul <b>@{st.bot}</b> e legat.{" "}
+              <button className="linkish" onClick={() => setNewKey(true)}>
+                Schimbă botul
+              </button>
+            </span>
+          )}
+        </li>
+        <li className={st.chats.length ? "done" : ""}>
+          <b>Apăsați „Start” în bot</b>
+          <span className="hint">
+            Deschideți botul, apăsați butonul „Start” de jos, apoi întoarceți-vă aici și apăsați „Am apăsat Start”. Și altcineva din familie poate
+            primi mesajele: trimiteți-i linkul botului, să apese „Start”, apoi apăsați din nou butonul de aici.
+          </span>
+          {st.bot ? (
+            <div className="acts">
+              <a className="big" href={st.link} target="_blank" rel="noopener">
+                Deschide @{st.bot}
+              </a>
+              <button className="big yes" disabled={busy} onClick={() => run(telegramFind)}>
+                {busy ? "Caut…" : "Am apăsat Start"}
+              </button>
+            </div>
+          ) : (
+            <span className="hint">Întâi faceți pasul 1.</span>
+          )}
+        </li>
+        <li className={st.chats.length ? "done" : ""}>
+          <b>Gata</b>
+          <span className="hint">
+            Botul vă scrie „Gata” în Telegram. De acum, la fiecare rezervare nouă vine un mesaj cu butonul „Deschide rezervările”, care vă duce
+            direct aici.
+          </span>
+        </li>
+      </ol>
+
+      {st.bot && (
+        <button className="calremove" disabled={busy} onClick={() => window.confirm("Nu mai vin mesaje pe Telegram. Sigur?") && run(telegramDisconnect)}>
+          Deconectează Telegram
+        </button>
+      )}
     </>
   );
 }

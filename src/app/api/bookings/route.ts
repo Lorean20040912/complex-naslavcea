@@ -5,7 +5,8 @@ import { db, schema as s } from "@/db";
 import { getSiteData, getSettings, isFree } from "@/lib/data";
 import { addDays, isValidDay, nightsBetween, todayInMoldova } from "@/lib/dates";
 import { amountDue, quote } from "@/lib/pricing";
-import { email, hostEmail, telegram } from "@/lib/notify";
+import { email, hostEmail } from "@/lib/notify";
+import { esc, sendTelegram, siteUrl } from "@/lib/telegram";
 import { mailOnce } from "@/lib/mail";
 import { eq } from "drizzle-orm";
 import { touch } from "@/lib/rev";
@@ -108,8 +109,35 @@ export async function POST(req: NextRequest) {
       extrasSaved.length ? `Extra: ${extrasSaved.map((x) => x.name).join(", ")}` : "",
       b.message ? `Mesaj: ${b.message}` : "",
     ].filter(Boolean);
+    // The same on Telegram, easier to read at a glance, with a button straight to the bookings in the panel.
+    const WD = ["duminică", "luni", "marți", "miercuri", "joi", "vineri", "sâmbătă"];
+    const MON = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"];
+    const day = (d: string) => {
+      const x = new Date(d + "T12:00:00Z");
+      return `${WD[x.getUTCDay()]}, ${x.getUTCDate()} ${MON[x.getUTCMonth()]}`;
+    };
+    const pay = b.payMethod === "sepa" ? "transfer bancar" : b.payMethod === "card" ? "card" : "la sosire";
+    const tg = [
+      `🔔 <b>Rezervare nouă</b> · <code>${code}</code>`,
+      "",
+      `🏡 <b>${esc(unit.name.ro)}</b>${quantity > 1 ? ` × ${quantity}` : ""}`,
+      `📅 ${day(b.checkIn)} → ${day(b.checkOut)} · ${n} ${n > 1 ? "nopți" : "noapte"}`,
+      `👥 ${b.guests} ${b.guests > 1 ? "persoane" : "persoană"}`,
+      "",
+      `👤 <b>${esc(b.name)}</b>`,
+      `📞 ${esc(b.phone)}`,
+      b.email ? `✉️ ${esc(b.email)}` : "",
+      "",
+      `💰 Total <b>${esc(lei(q.total, "ro"))}</b> · plată ${pay}`,
+      extrasSaved.length ? `➕ ${esc(extrasSaved.map((x) => x.name).join(", "))}` : "",
+      b.message ? `💬 <i>${esc(b.message)}</i>` : "",
+      "",
+      "Confirmați sau refuzați în panou.",
+    ]
+      .filter((l, k, all) => l !== "" || (all[k - 1] !== "" && k > 0))
+      .join("\n");
     await Promise.allSettled([
-      telegram(lines.join("\n")),
+      sendTelegram(tg, { text: "📋 Deschide rezervările", url: `${siteUrl()}/admin?v=rez` }),
       email(hostEmail(), `Rezervare nouă ${code}`, lines.join("\n")),
       (async () => {
         const [row] = await db.select().from(s.bookings).where(eq(s.bookings.code, code));

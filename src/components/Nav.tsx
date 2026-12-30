@@ -117,6 +117,12 @@ export function Nav({
             )}
           </nav>
           {langs}
+          <Link className="hadm" href="/admin" prefetch={false} aria-label={d.nav.admin} title={d.nav.admin}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="8" cy="15" r="4.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+              <path d="M11 12l8-8m-3 3l2.5 2.5M14 9l2 2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+          </Link>
           {bookBtn("btn line hbook")}
           <button className="burger" aria-label={d.nav.menu} aria-expanded={open} onClick={() => setOpen(true)}>
             <i />

@@ -3,10 +3,11 @@
 import { useActionState } from "react";
 import { loginAction } from "../actions";
 
-export function LoginForm() {
+export function LoginForm({ next }: { next?: string }) {
   const [error, action, pending] = useActionState(loginAction, null);
   return (
     <form action={action}>
+      {next && <input type="hidden" name="v" value={next} />}
       <label className="fld2">
         Nume
         <input name="username" autoComplete="username" autoCapitalize="none" defaultValue="gazda" required />

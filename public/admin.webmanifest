@@ -1,11 +1,11 @@
 {
-  "name": "Panoul gazdei · La Beciul din Stâncă",
-  "short_name": "Panou Beciul",
+  "name": "Panoul gazdei · Complex Turistic Rural Naslavcea",
+  "short_name": "Panou Naslavcea",
   "start_url": "/admin",
   "scope": "/admin",
   "display": "standalone",
-  "background_color": "#fbf7f0",
-  "theme_color": "#2b211b",
+  "background_color": "#f5f6f1",
+  "theme_color": "#585b4b",
   "lang": "ro",
   "icons": [
     { "src": "/orn/admin-192.png", "sizes": "192x192", "type": "image/png" },
