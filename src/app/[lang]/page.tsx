@@ -11,6 +11,7 @@ import { Reviews } from "@/components/Reviews";
 import { Ico } from "@/components/Ico";
 import { HeroSlides } from "@/components/HeroSlides";
 import { Band, Footer, Head, HouseCard, Img, PlaceCard, ServiceCard, siteData } from "@/components/Site";
+import { Swipe } from "@/components/Swipe";
 import { Effects } from "@/components/Effects";
 
 const PLACE = encodeURIComponent("Naslavcea, Ocnița, Moldova");
@@ -49,7 +50,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <img className="hlogo" src="/logo-mark-white.png" width="240" height="117" alt="" />
           <h1>
             <small>{d.hero.kicker}</small>
-            {d.hero.title}
+            <span className="ht">{d.hero.title}</span>
           </h1>
           <p>{d.hero.text}</p>
           <a className="btn line light" href="#cauta">
@@ -106,22 +107,22 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <section id="servicii">
         <Band img="/img/s-foisor-2.webp" title={d.services.title} lead={d.services.lead} />
         <div className="wrap band">
-          <div className="sgrid">
+          <Swipe className="sgrid" label={d.services.title}>
             {SERVICES.map((s) => (
               <ServiceCard key={s.slug} s={s} lang={lang} d={d} />
             ))}
-          </div>
+          </Swipe>
         </div>
       </section>
 
       <section className="places" id="locuri">
         <Band img="/img/prez-nistru-2.webp" title={d.places.title} lead={d.places.lead} />
         <div className="wrap band">
-          <div className="pgrid">
+          <Swipe className="pgrid" label={d.places.title}>
             {FEATURED.map((slug) => PLACES.find((p) => p.slug === slug)!).map((p) => (
               <PlaceCard key={p.slug} p={p} lang={lang} d={d} />
             ))}
-          </div>
+          </Swipe>
           <p className="center">
             <a className="obtn-line" href={`/${lang}/locuri`}>
               {fill(d.places.all, { n: PLACES.length })}
@@ -282,22 +283,22 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
 function Houses({ lang, d }: { lang: Locale; d: Dict }) {
   return (
-    <div className="hgrid">
+    <Swipe className="hgrid" label={d.houses.title}>
       {HOUSES.map((h) => (
         <HouseCard key={h.slug} h={h} lang={lang} d={d} />
       ))}
-    </div>
+    </Swipe>
   );
 }
 
 async function HousesWithPrices({ lang, d }: { lang: Locale; d: Dict }) {
   const data = await siteData();
   return (
-    <div className="hgrid">
+    <Swipe className="hgrid" label={d.houses.title}>
       {HOUSES.map((h) => (
         <HouseCard key={h.slug} h={h} lang={lang} d={d} units={data.units} />
       ))}
-    </div>
+    </Swipe>
   );
 }
 

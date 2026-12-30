@@ -6,7 +6,7 @@ const en: Dict = {
     description:
       "Four traditional homesteads in Naslavcea, Moldova's northernmost village: rooms, banquet halls, corporate stays, tastings, a salt room and a gazebo overlooking the Dniester. Book online.",
   },
-  nav: { about: "About us", houses: "Stay", services: "Services", places: "Places to visit", gallery: "Photos", misc: "More", contact: "Contact", book: "Book", menu: "Menu", privacy: "Privacy", myTrips: "My bookings", admin: "Host panel", lang: "Language" },
+  nav: { allHouses: "All guesthouses", about: "About us", houses: "Stay", services: "Services", places: "Places to visit", gallery: "Photos", misc: "More", contact: "Contact", book: "Book", menu: "Menu", privacy: "Privacy", myTrips: "My bookings", admin: "Host panel", lang: "Language" },
   brand: "Complex Turistic Rural Naslavcea",
   brandSub: "Naslavcea · Ocnița",
   logoSub: "Rural tourist complex",

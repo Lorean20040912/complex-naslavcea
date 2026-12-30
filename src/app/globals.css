@@ -82,43 +82,117 @@ header.clear .hbook:hover{background:#fff;color:var(--dark)}
   .burger{width:46px;height:46px}
 }
 
-/* the menu over the whole screen */
-.menu{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;animation:mfade .25s ease}
+/* the menu over the whole screen (phones and tablets): items come in one after another; Cazare/Servicii open with the arrow */
+.menu{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;animation:mfade .35s ease both}
+.menu::before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 50% 0%,var(--tint),transparent 60%);pointer-events:none}
 @keyframes mfade{from{opacity:0}to{opacity:1}}
-.min{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:70px 24px 40px;text-align:center}
-.mlogo{width:min(210px,60vw);height:auto}
-.menu nav{display:grid;gap:2px}
-.menu nav a{font:500 clamp(22px,5.4vw,28px)/1.25 var(--serif);text-transform:uppercase;letter-spacing:.08em;color:var(--dark);text-decoration:none;padding:8px 12px}
-.menu nav a:hover{color:var(--red)}
+.min{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:76px 24px 40px;text-align:center}
+.mlogo{width:min(190px,52vw);height:auto;animation:mup .6s .05s cubic-bezier(.2,.7,.2,1) both}
+.menu nav{display:grid;width:min(340px,100%)}
+.mi{border-bottom:1px solid var(--line);animation:mup .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i) * 45ms + .12s)}
+.mi:first-child{border-top:1px solid var(--line)}
+.mrow{display:flex;align-items:center;justify-content:center;position:relative}
+.mrow > a{flex:1;font:500 clamp(20px,5.2vw,25px)/1.2 var(--serif);text-transform:uppercase;letter-spacing:.09em;color:var(--dark);text-decoration:none;padding:14px 44px}
+.mrow > a:hover,.mrow > a:active{color:var(--red)}
+.mtog{position:absolute;right:0;top:50%;translate:0 -50%;width:44px;height:44px;border:0;background:none;color:var(--dark);display:grid;place-items:center;cursor:pointer}
+.mtog svg{width:14px;height:9px;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.mi.open .mtog svg{transform:rotate(180deg)}
+.msub{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.2,.7,.2,1)}
+.mi.open .msub{grid-template-rows:1fr}
+.msub > div{overflow:hidden;display:grid}
+.msub a{font:400 16px/1.3 var(--serif);text-transform:uppercase;letter-spacing:.1em;color:var(--mute);text-decoration:none;padding:9px 10px}
+.msub a:last-child{margin-bottom:12px}
+.msub a:first-child{margin-top:2px}
+.msub a:hover{color:var(--red)}
+.mfoot{display:grid;justify-items:center;gap:18px;animation:mup .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i) * 45ms + .18s)}
+@keyframes mup{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .menu .lang{gap:10px}
 .menu .lang a{font-size:15px;min-width:40px;min-height:40px}
-.mbook{min-width:220px}
+.mbook{min-width:240px}
 .mlinks{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;font-size:15px}
 .mlinks a{color:var(--mute)}
-.mclose{position:fixed;top:12px;right:14px;width:48px;height:48px;border:0;background:var(--gold);color:#fff;display:grid;place-items:center}
-.mclose svg{width:26px;height:26px}
+.mclose{position:fixed;z-index:2;top:9px;right:14px;width:46px;height:46px;border:0;background:var(--gold);color:#fff;display:grid;place-items:center;animation:spin .5s cubic-bezier(.2,.7,.2,1) both}
+@keyframes spin{from{opacity:0;transform:rotate(-90deg)}to{opacity:1;transform:none}}
+.mclose svg{width:24px;height:24px}
+@media(prefers-reduced-motion:reduce){.menu,.mi,.mfoot,.mlogo,.mclose{animation:none}}
 
-/* hero: the whole screen, a quiet cross-fade, the logo and the name in the middle */
-.hero{position:relative;min-height:100svh;display:grid;place-items:center;color:#fff;background:#3a3d31;overflow:hidden;text-align:center}
-.hs{position:absolute;inset:0}
-.hs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease}
-.hs img.on{opacity:1}
-.hs::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,22,15,.5) 0%,rgba(20,22,15,.3) 40%,rgba(20,22,15,.55) 100%)}
-.hs .dots{display:none}
-.hero .in{position:relative;z-index:1;padding:110px max(6vw,22px) 120px;max-width:900px;width:100%}
-.hlogo{width:clamp(120px,16vw,190px);height:auto;margin:0 auto 22px;opacity:.95}
-.hero h1{color:#fff;font-size:clamp(50px,9vw,104px);font-weight:400;text-transform:uppercase;letter-spacing:.08em;line-height:1;margin:0 0 22px;text-shadow:0 2px 24px rgba(0,0,0,.3)}
-.hero h1 small{display:block;font:400 clamp(13px,1.3vw,16px)/1.4 var(--sans);letter-spacing:.34em;margin-bottom:16px;opacity:.95}
-.hero p{font:400 clamp(19px,1.9vw,23px)/1.5 var(--serif);max-width:40ch;margin:0 auto 34px;letter-spacing:.02em;text-shadow:0 1px 12px rgba(0,0,0,.4)}
-.hero .down{position:absolute;z-index:2;left:50%;bottom:26px;translate:-50% 0;width:48px;height:48px;display:grid;place-items:center;color:#fff;animation:bob 2.4s ease-in-out infinite}
+/* small lists under Cazare / Servicii / Locuri when pointing at them (computer) */
+.dd{position:relative;display:flex}
+.dd > a{display:inline-flex;align-items:center;gap:6px}
+.dd .car{width:9px;height:6px;transition:transform .3s}
+.dd:hover .car,.dd:focus-within .car{transform:rotate(180deg)}
+.ddp{position:absolute;top:100%;left:50%;padding-top:18px;opacity:0;visibility:hidden;transform:translate(-50%,10px);transition:opacity .3s ease,transform .35s cubic-bezier(.2,.7,.2,1),visibility 0s .35s;z-index:5}
+.dd:hover .ddp,.dd:focus-within .ddp{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}
+.ddp > div{background:var(--bg);min-width:260px;width:max-content;padding:16px 10px;display:grid;box-shadow:0 18px 40px -18px rgba(40,44,30,.35);border-top:2px solid var(--gold)}
+.nav nav.links .ddp a{color:var(--dark);font:500 15px/1.25 var(--serif);letter-spacing:.08em;text-align:center;padding:9px 18px;border:0;white-space:nowrap;transition:color .2s,background .2s}
+.nav nav.links .ddp a:hover{color:var(--red);background:var(--tint)}
+.nav nav.links .ddp a:first-child{color:var(--mute);font-size:13px;letter-spacing:.14em}
+header.clear .nav nav.links .ddp a{color:var(--dark)}
+/* the header slides in on arrival */
+header{animation:hin .9s .2s cubic-bezier(.2,.7,.2,1) both}
+@keyframes hin{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+.burger i{transition:width .3s}
+.burger:hover i:nth-child(2){width:16px}
+@media(prefers-reduced-motion:reduce){header{animation:none}}
+
+/* hero: the whole screen. Each photo comes in softly over the last one and slowly drifts closer (each from another
+   corner); the words rise one after another on arrival; on scroll the photo lags behind and the words fade. */
+.hero{position:relative;min-height:100svh;display:grid;place-items:center;color:#fff;background:#2f3227;overflow:hidden;text-align:center;--sy:0}
+.hs{position:absolute;inset:-2px 0;animation:hsin 1.8s ease both;transform:translate3d(0,calc(var(--sy) * .35px),0);will-change:transform}
+.hs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;z-index:0;transform:scale(1.14);transition:opacity 2.2s cubic-bezier(.4,0,.2,1)}
+.hs img.was{opacity:1;z-index:1;transition-delay:.15s}
+.hs img.on{opacity:1;z-index:2}
+.hs img.on,.hs img.was{animation:kb 11s cubic-bezier(.25,.1,.25,1) forwards}
+.hs img[style*="--k:0"]{transform-origin:50% 40%}
+.hs img[style*="--k:1"]{transform-origin:15% 30%}
+.hs img[style*="--k:2"]{transform-origin:85% 60%}
+.hs img[style*="--k:3"]{transform-origin:30% 80%}
+@keyframes hsin{from{opacity:0}to{opacity:1}}
+@keyframes kb{from{transform:scale(1.14)}to{transform:scale(1.02)}}
+.hs.paused img{animation-play-state:paused}
+.hs::after{content:"";position:absolute;inset:0;z-index:3;background:radial-gradient(ellipse at 50% 45%,rgba(20,22,15,.12),rgba(20,22,15,.5) 85%),linear-gradient(180deg,rgba(20,22,15,.55) 0%,rgba(20,22,15,.15) 30%,rgba(20,22,15,.2) 60%,rgba(20,22,15,.6) 100%)}
+.hero .in{position:relative;z-index:4;padding:110px max(6vw,22px) 130px;max-width:960px;width:100%;transform:translate3d(0,calc(var(--sy) * -.18px),0);opacity:calc(1 - var(--sy) / 520)}
+.hero .in > *{animation:rise 1.3s cubic-bezier(.2,.7,.2,1) both}
+.hlogo{width:clamp(120px,15vw,180px);height:auto;margin:0 auto 26px;opacity:.95;animation-delay:.15s!important}
+.hero h1{color:#fff;font-size:clamp(46px,8.6vw,104px);font-weight:400;text-transform:uppercase;letter-spacing:.08em;line-height:1;margin:0 0 24px;text-shadow:0 2px 30px rgba(0,0,0,.3);animation:none!important}
+.hero h1 small{display:block;font:400 clamp(12px,1.2vw,15px)/1.4 var(--sans);letter-spacing:.36em;margin-bottom:18px;animation:rise 1.2s .35s cubic-bezier(.2,.7,.2,1) both}
+.hero h1 .ht{display:block;animation:spread 2s .5s cubic-bezier(.2,.7,.2,1) both}
+.hero h1::after{content:"";display:block;width:70px;height:1px;background:rgba(255,255,255,.75);margin:26px auto 0;animation:line 1.4s 1.1s cubic-bezier(.2,.7,.2,1) both}
+.hero p{font:italic 400 clamp(19px,1.9vw,24px)/1.5 var(--serif);max-width:40ch;margin:0 auto 36px;letter-spacing:.02em;text-shadow:0 1px 14px rgba(0,0,0,.45);animation-delay:1.15s!important}
+.hero .in > .btn{animation-delay:1.4s!important}
+.hero .btn.line.light{backdrop-filter:blur(3px);background:rgba(255,255,255,.06)}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes spread{from{opacity:0;letter-spacing:.3em;filter:blur(8px)}to{opacity:1;letter-spacing:.08em;filter:blur(0)}}
+@keyframes line{from{width:0;opacity:0}to{width:70px;opacity:1}}
+.hero .down{position:absolute;z-index:5;left:50%;bottom:22px;translate:-50% 0;width:48px;height:48px;display:grid;place-items:center;color:#fff;animation:bob 2.4s 2s ease-in-out infinite both;opacity:calc(1 - var(--sy) / 200)}
 .hero .down svg{width:40px;height:40px}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
-@media(prefers-reduced-motion:reduce){.hs img{transition:none}.hero .down{animation:none}}
+/* thin lines that fill up while a photo shows; tap one to see that photo */
+.bars{position:absolute;z-index:5;right:max(3vw,18px);bottom:34px;display:flex;gap:8px}
+.bars button{width:44px;height:28px;border:0;padding:0;background:none;display:flex;align-items:center;cursor:pointer}
+.bars button::before{content:"";position:absolute}
+.bars i{display:block;width:100%;height:2px;background:rgba(255,255,255,.35);position:relative;overflow:hidden}
+.bars i::after{content:"";position:absolute;inset:0;background:#fff;transform:scaleX(0);transform-origin:left}
+.bars button[aria-current=true] i::after{animation:fillbar linear forwards;animation-duration:inherit}
+.hs.paused .bars i::after{animation-play-state:paused}
+@keyframes fillbar{to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){
+  .hs,.hero .in{transform:none}
+  .hs img{transition:none;animation:none!important;transform:none}
+  .hero .in > *,.hero h1 small,.hero h1 .ht,.hero h1::after,.hero .down{animation:none!important}
+  .bars button[aria-current=true] i::after{animation:none;transform:none}
+}
 @media(max-width:760px){
-  .hero .in{padding:90px 26px 110px}
-  .hero h1{letter-spacing:.05em}
-  .hero h1 small{letter-spacing:.26em}
-  .hero .btn{width:100%;max-width:320px}
+  .hero .in{padding:96px 24px 120px}
+  .hero h1{letter-spacing:.05em;font-size:clamp(40px,12.5vw,60px)}
+  .hero h1 small{letter-spacing:.26em;font-size:11.5px}
+  .hero p{font-size:19px;margin-bottom:30px}
+  .hero .btn{width:100%;max-width:300px}
+  .hlogo{width:118px;margin-bottom:20px}
+  .bars{left:50%;right:auto;translate:-50% 0;bottom:84px;gap:6px}
+  .bars button{width:30px}
+  .hero .down{bottom:18px}
+  @keyframes spread{from{opacity:0;letter-spacing:.16em;filter:blur(6px)}to{opacity:1;letter-spacing:.05em;filter:blur(0)}}
 }
 
 /* page hero (guesthouse, service, places) */
@@ -502,3 +576,24 @@ dialog::backdrop{background:rgba(14,22,17,.6)}
   .partners .mono{width:56px;height:56px;font-size:18px}
   .vid{height:min(480px,64svh)}
 }
+
+/* rows of cards that slide sideways on a phone (Swipe) */
+.swdots{display:none}
+@media(max-width:760px){
+  .sw{display:grid!important;grid-auto-flow:column;grid-template-columns:none!important;grid-auto-columns:82%;gap:14px!important;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:9%;padding:4px 9% 10px;margin-inline:calc(-1 * max(5vw,20px));scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  .sw::-webkit-scrollbar{display:none}
+  .sw > *{scroll-snap-align:center}
+  .sw > [data-r]{transform:none;transition:opacity .9s ease}
+  .swdots{display:flex;justify-content:center;gap:6px;margin-top:18px}
+  .swdots button{width:22px;height:24px;border:0;padding:0;background:none;display:flex;align-items:center;cursor:pointer}
+  .swdots button::before{content:"";display:block;width:100%;height:2px;background:var(--goldl);transition:background .3s,height .3s}
+  .swdots button[aria-current=true]::before{background:var(--red);height:3px}
+  .swdots button[aria-current=true]{width:34px}
+  .swdots button{transition:width .35s cubic-bezier(.2,.7,.2,1)}
+}
+
+/* photos in cards come in a little closer as they appear, like on the reference site */
+[data-r] > img,[data-r] figure img{transform:scale(1.12);transition:transform 1.8s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+[data-r].in > img,[data-r].in figure img{transform:none}
+.hcard.in:hover img,.scard.in:hover img{transform:scale(1.04);transition-duration:.8s;transition-delay:0s}
+@media(prefers-reduced-motion:reduce){[data-r] > img,[data-r] figure img{transform:none}}

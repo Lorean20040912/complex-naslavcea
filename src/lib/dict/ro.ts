@@ -4,7 +4,7 @@ const ro = {
     description:
       "Patru gospodării tradiționale în Naslavcea, cel mai nordic sat al Moldovei: cazare, săli de banchet, corporative, degustări, salină și foișor cu vedere spre Nistru. Rezervare online.",
   },
-  nav: { about: "Despre noi", houses: "Cazare", services: "Servicii", places: "Locuri de vizitat", gallery: "Galeria foto", misc: "Diverse", contact: "Contacte", book: "Rezervă", menu: "Meniu", privacy: "Confidențialitate", myTrips: "Rezervările mele", admin: "Panoul gazdei", lang: "Limba" },
+  nav: { allHouses: "Toate pensiunile", about: "Despre noi", houses: "Cazare", services: "Servicii", places: "Locuri de vizitat", gallery: "Galeria foto", misc: "Diverse", contact: "Contacte", book: "Rezervă", menu: "Meniu", privacy: "Confidențialitate", myTrips: "Rezervările mele", admin: "Panoul gazdei", lang: "Limba" },
   brand: "Complex Turistic Rural Naslavcea",
   brandSub: "Naslavcea · Ocnița",
   logoSub: "Complex turistic rural",
