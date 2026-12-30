@@ -154,6 +154,8 @@ const ro = {
     sepaText: "Din conturi europene. Gazda confirmă când ajung banii",
     arrival: "La sosire",
     arrivalText: "Plătiți la sosire. Gazda confirmă rezervarea",
+    cancelFree: "Anulați până pe {date} inclusiv și primiți înapoi tot avansul. După această dată, avansul nu se mai întoarce.",
+    cancelLate: "Sosirea e peste mai puțin de 15 zile: dacă anulați, avansul nu se mai întoarce.",
     dueNow: "De plătit acum",
     back: "Înapoi",
     next: "Continuă",

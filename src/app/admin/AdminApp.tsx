@@ -908,7 +908,7 @@ function Settings({
       {field("sepaBank", "Banca", "Numele băncii și codul SWIFT")}
       <h3>Pensiunea</h3>
       {field("phone", "Telefonul de pe site")}
-      {field("depositPct", "Avansul, în procente", "De obicei 30", "number")}
+      {field("depositPct", "Avansul, în procente", "De obicei 50. Anularea cu cel puțin 15 zile înainte de sosire întoarce tot avansul.", "number")}
       {field("winterStart", "Prețul de iarnă începe la", "Luna-ziua, de exemplu 11-01 pentru 1 noiembrie")}
       {field("winterEnd", "Prețul de iarnă se termină la", "De exemplu 03-31 pentru 31 martie")}
       <button className="big yes" style={{ width: "100%" }} disabled={working} onClick={() => save(v)}>

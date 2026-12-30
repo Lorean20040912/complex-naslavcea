@@ -194,7 +194,7 @@ export async function seedIfEmpty(db: DB) {
   await db.insert(s.settings).values([
     { key: "winterStart", value: "11-01" }, // DE CONFIRMAT
     { key: "winterEnd", value: "03-31" }, // DE CONFIRMAT
-    { key: "depositPct", value: "30" },
+    { key: "depositPct", value: "50" },
     { key: "phone", value: "+373 69 26 24 23" },
     { key: "sepaHolder", value: "" },
     { key: "sepaIban", value: "" },
@@ -463,6 +463,17 @@ export async function upgradeCampPhotos(db: DB) {
   await db.transaction(async (tx) => {
     const ids = (await tx.select({ id: s.units.id }).from(s.units).where(inArray(s.units.slug, ["camping", "casa-pe-roti"]))).map((u) => u.id);
     if (ids.length) await tx.delete(s.photos).where(inArray(s.photos.unitId, ids));
+    await tx.insert(s.settings).values({ key: KEY, value: V }).onConflictDoUpdate({ target: s.settings.key, set: { value: V } });
+  });
+}
+
+/** The advance is 50% (setting `deposit50`, once); the host can still change it in the panel. */
+export async function upgradeDeposit(db: DB) {
+  const KEY = "deposit50", V = "1";
+  const [done] = await db.select().from(s.settings).where(eq(s.settings.key, KEY));
+  if (done?.value === V) return;
+  await db.transaction(async (tx) => {
+    await tx.insert(s.settings).values({ key: "depositPct", value: "50" }).onConflictDoUpdate({ target: s.settings.key, set: { value: "50" } });
     await tx.insert(s.settings).values({ key: KEY, value: V }).onConflictDoUpdate({ target: s.settings.key, set: { value: V } });
   });
 }

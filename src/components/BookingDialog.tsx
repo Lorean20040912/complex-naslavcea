@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { addDays, nightsBetween, parseDay, todayInMoldova } from "@/lib/dates";
+import { addDays, freeCancelUntil, nightsBetween, parseDay, todayInMoldova } from "@/lib/dates";
 import { amountDue, extraFits, isWinter, quote } from "@/lib/pricing";
 import { fill, lei, type Dict, type Locale } from "@/lib/i18n";
 import type { SiteData } from "@/lib/data";
@@ -171,6 +171,10 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
     }
   }
 
+  const longDay = (day: string) => {
+    const x = parseDay(day);
+    return `${x.getUTCDate()} ${t.months[x.getUTCMonth()]} ${x.getUTCFullYear()}`;
+  };
   const fmt = (day: string) => {
     const x = parseDay(day);
     return `${x.getUTCDate()} ${t.months[x.getUTCMonth()].slice(0, 3)}`;
@@ -475,6 +479,13 @@ export function BookingDialog({ lang, d, data }: { lang: Locale; d: Dict; data: 
           ))}
         </div>
         {summary()}
+        {checkIn && (
+          <p className="cancelnote">
+            {freeCancelUntil(checkIn) >= todayInMoldova()
+              ? fill(t.cancelFree, { date: longDay(freeCancelUntil(checkIn)) })
+              : t.cancelLate}
+          </p>
+        )}
         {method !== "arrival" && (
           <div className="sum" style={{ marginTop: 10 }}>
             <div className="t" style={{ border: 0, padding: 0, margin: 0 }}>

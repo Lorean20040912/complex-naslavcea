@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { fill, lei, type Dict, type Locale } from "@/lib/i18n";
-import { nightsBetween } from "@/lib/dates";
+import { freeCancelUntil, nightsBetween } from "@/lib/dates";
 import { longDate, ROUTE_URL } from "@/lib/mail";
 import { srcSet } from "@/lib/img";
 import { daysUntil, isUpcoming, tripState, tripStep, type TripRow } from "@/lib/trips";
@@ -173,6 +173,13 @@ export function TripDetail({ b, today, lang, d, sepa, phone, keyParam }: {
             </div>
           )}
           {left > 0 && live && b.payMethod === "arrival" && <p className="note">{t.arrivalPay}</p>}
+          {live && b.checkIn > today && (
+            <p className="note cancelnote">
+              {freeCancelUntil(b.checkIn) >= today
+                ? fill(d.booking.cancelFree, { date: longDate(freeCancelUntil(b.checkIn), lang) })
+                : d.booking.cancelLate}
+            </p>
+          )}
         </section>
       )}
 

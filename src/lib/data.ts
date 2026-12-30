@@ -79,7 +79,7 @@ export async function getSiteData(): Promise<SiteData> {
     })),
     extras: extras.map((x) => ({ slug: x.slug, name: x.name, price: x.price, mult: x.mult })),
     seasons: { winterStart: st.winterStart ?? "11-01", winterEnd: st.winterEnd ?? "03-31" },
-    depositPct: Number(st.depositPct ?? 30),
+    depositPct: Number(st.depositPct ?? 50),
     phone: st.phone ?? "",
     cardEnabled: Boolean(process.env.MAIB_PROJECT_ID),
     sepaEnabled: Boolean(st.sepaIban?.trim()),

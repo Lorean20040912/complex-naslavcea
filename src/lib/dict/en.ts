@@ -156,6 +156,8 @@ const en: Dict = {
     sepaText: "From European accounts. The host confirms when the money arrives",
     arrival: "On arrival",
     arrivalText: "Pay at the guesthouse. The host confirms the booking",
+    cancelFree: "Cancel by {date} and get the whole advance back. After that date the advance is not refunded.",
+    cancelLate: "Arrival is less than 15 days away: if you cancel, the advance is not refunded.",
     dueNow: "Due now",
     back: "Back",
     next: "Continue",

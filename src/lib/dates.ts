@@ -35,3 +35,8 @@ export function isValidDay(s: unknown): s is string {
 export function todayInMoldova(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Chisinau" }).format(now);
 }
+
+/** The guest gets the whole advance back when cancelling at least this many days before arrival. */
+export const FREE_CANCEL_DAYS = 15;
+/** The last day of free cancellation for an arrival day. */
+export const freeCancelUntil = (checkIn: string) => addDays(checkIn, -FREE_CANCEL_DAYS);
