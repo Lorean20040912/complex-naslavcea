@@ -5,6 +5,7 @@ import type { AdminData, Op } from "@/lib/admin";
 import { addDays, nightsBetween } from "@/lib/dates";
 import { quote, quoteMany, splitGuests } from "@/lib/pricing";
 import { houseName, shortName } from "@/lib/units";
+import { SOURCES, type Source } from "@/lib/sources";
 
 const lei = (n: number) => `${n.toLocaleString("ro-RO")} lei`;
 const OTHER = "Corturi, foișor, casă pe roți";
@@ -38,6 +39,7 @@ export function ManualBooking({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
+  const [source, setSource] = useState<Source>("telefon");
   const [total, setTotal] = useState("");
   const [paid, setPaid] = useState("");
   const [err, setErr] = useState("");
@@ -86,6 +88,7 @@ export function ManualBooking({
       name: name.trim(),
       phone: phone.trim(),
       note: note.trim(),
+      source,
       total: sum,
       paid: Math.min(got, sum),
     });
@@ -102,8 +105,17 @@ export function ManualBooking({
   return (
     <>
       {back}
-      <h2>Rezervare la telefon</h2>
-      <p>Pentru oamenii care au sunat. Scrieți ce v-ați înțeles, și prețul, chiar dacă e altul decât pe site. Zilele se închid pe site pentru ceilalți.</p>
+      <h2>Rezervare de la telefon, WhatsApp, Viber…</h2>
+      <p>Pentru oamenii care au rezervat altfel decât pe site. Scrieți ce v-ați înțeles și prețul, chiar dacă e altul decât pe site. Zilele se închid pe site pentru ceilalți.</p>
+
+      <h3>De unde a rezervat?</h3>
+      <div className="mtabs">
+        {(Object.keys(SOURCES) as Source[]).map((k) => (
+          <button key={k} type="button" aria-pressed={k === source} onClick={() => setSource(k)}>
+            {SOURCES[k]}
+          </button>
+        ))}
+      </div>
 
       <h3>1. Unde stă</h3>
       <div className="mtabs">
@@ -174,8 +186,8 @@ export function ManualBooking({
         </button>
       )}
       <label className="fld2">
-        A dat deja (lei)
-        <small>Avansul sau tot. Lăsați gol dacă n-a dat nimic.</small>
+        Avans primit (lei)
+        <small>Cât a dat deja: avansul sau tot. Lăsați gol dacă n-a dat nimic.</small>
         <input type="number" inputMode="numeric" min={0} value={paid} onChange={(e) => setPaid(e.target.value)} />
       </label>
       <label className="fld2">
@@ -184,6 +196,22 @@ export function ManualBooking({
         <input value={note} onChange={(e) => setNote(e.target.value)} autoComplete="off" />
       </label>
 
+      {total.trim() !== "" && (
+        <div className="mmoney">
+          <div>
+            <span>Total</span>
+            <b>{lei(Math.max(0, Math.round(Number(total) || 0)))}</b>
+          </div>
+          <div>
+            <span>Avans primit</span>
+            <b>{lei(Math.min(Math.max(0, Math.round(Number(paid) || 0)), Math.max(0, Math.round(Number(total) || 0))))}</b>
+          </div>
+          <div className="left">
+            <span>Rămâne de plătit</span>
+            <b>{lei(Math.max(0, Math.round(Number(total) || 0) - Math.max(0, Math.round(Number(paid) || 0))))}</b>
+          </div>
+        </div>
+      )}
       {err && <p className="merr">{err}</p>}
       <button className="big yes" style={{ width: "100%" }} disabled={working} onClick={submit}>
         Salvează rezervarea

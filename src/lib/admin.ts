@@ -6,6 +6,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import { addDays, nightsBetween, todayInMoldova } from "./dates";
 import { HOLDING } from "./data";
 import { PARTS, type Part } from "./rev";
+import { SOURCES } from "./sources";
 
 export type AdminBooking = {
   id: number;
@@ -29,7 +30,10 @@ export type AdminBooking = {
   seen: boolean;
   /** Rooms booked together share the first room's code; "" for a booking on its own. */
   groupCode: string;
+  /** Where a booking the host wrote in came from (telefon, whatsapp, ...); "" for the site. */
+  source: string;
 };
+
 export type AdminUnit = {
   id: number;
   name: string;
@@ -104,6 +108,7 @@ export async function loadParts(parts: readonly Part[] = PARTS): Promise<Partial
           id: b.id,
           code: b.code,
           groupCode: b.groupCode,
+          source: b.source,
           unitId: b.unitId,
           checkIn: b.checkIn,
           checkOut: b.checkOut,
@@ -188,6 +193,7 @@ export const Op = z.discriminatedUnion("t", [
     name: z.string().trim().min(1).max(120),
     phone: z.string().trim().max(40),
     note: z.string().trim().max(500),
+    source: z.enum(Object.keys(SOURCES) as [keyof typeof SOURCES, ...(keyof typeof SOURCES)[]]),
     total: z.number().int().min(0).max(10_000_000),
     paid: z.number().int().min(0).max(10_000_000),
   }),
@@ -264,6 +270,7 @@ export async function applyOp(op: Op): Promise<Op> {
               createdAt: now,
               accessKey: randomBytes(16).toString("hex"),
               groupCode: rows.length > 1 ? codes[0] : "",
+              source: op.source,
             });
           }
           return "";
@@ -288,6 +295,7 @@ export async function applyOp(op: Op): Promise<Op> {
         name: f.name,
         phone: f.phone,
         note: f.message,
+        source: (Object.keys(SOURCES).includes(f.source) ? f.source : "telefon") as keyof typeof SOURCES,
         total: sum("total"),
         paid: sum("amountPaid"),
       };

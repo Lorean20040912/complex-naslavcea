@@ -204,3 +204,9 @@
 /* calendar: "the whole guesthouse" next to its name */
 .pgroup .ph{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .pgroup .ph .linkish{font-size:16px}
+
+/* phone booking: total, advance, what is left */
+.mmoney{display:grid;gap:6px;background:var(--card);border:2px solid var(--line);border-radius:8px;padding:12px 16px;margin:4px 0 16px;font-size:19px}
+.mmoney div{display:flex;justify-content:space-between;gap:12px}
+.mmoney .left{border-top:1px solid var(--line);padding-top:6px;color:var(--red)}
+.mtabs button{font-size:16px}

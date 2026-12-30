@@ -24,6 +24,7 @@ import type { Revs } from "@/lib/rev";
 import { houseName, shortName } from "@/lib/units";
 import { Calendars } from "./Calendars";
 import { ManualBooking } from "./ManualBooking";
+import { SOURCES, type Source } from "@/lib/sources";
 
 type View = "home" | "rez" | "cal" | "pret" | "poze" | "setari" | "ajutor" | "leg" | "tg" | "tel";
 
@@ -276,6 +277,9 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
   );
 
   const money = (b: AdminBooking) => {
+    // Bookings written in by the host: total, advance and what is left, plainly.
+    if (b.code.startsWith("TEL-") && HOLDING.includes(b.status))
+      return `Total ${lei(b.total)} · Avans ${lei(b.amountPaid)} · Rămâne ${lei(Math.max(0, b.total - b.amountPaid))}`;
     if (!HOLDING.includes(b.status))
       return b.amountPaid > 0 ? `Plătise ${lei(b.amountPaid)}: banii trebuie întorși.` : `Total: ${lei(b.total)}. Nu a plătit nimic.`;
     if (b.amountPaid >= b.total) return `Plătit tot: ${lei(b.total)}`;
@@ -306,7 +310,7 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
         </p>
         <p>{money(b)}</p>
         {b.extras.length > 0 && <p>Extra: {b.extras.map((x) => x.name).join(", ")}</p>}
-        <p>Telefon: {b.phone}</p>
+        {b.phone && <p>Telefon: {b.phone}</p>}
         {b.email && <p>Email: {b.email}</p>}
         {b.message && <p>Mesaj: {b.message}</p>}
         {b.groupCode && (
@@ -315,7 +319,7 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
             {lei(data.bookings.filter((x) => x.groupCode === b.groupCode).reduce((a, x) => a + x.total, 0))}
           </p>
         )}
-        {b.code.startsWith("TEL-") && <p className="grp">📞 Rezervare la telefon, scrisă de dumneavoastră</p>}
+        {b.code.startsWith("TEL-") && <p className="grp">Rezervare scrisă de dumneavoastră · {SOURCES[b.source as Source] ?? SOURCES.telefon}</p>}
         <p className="note">Cod: {b.code}</p>
         {holding && (
           <div className="acts">
@@ -485,8 +489,24 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
       <>
         {back}
         <button className="big yes" style={{ width: "100%", marginBottom: 8 }} onClick={() => go("tel")}>
-          📞 Adaug o rezervare primită la telefon
+          📞 Adaug o rezervare de la telefon, WhatsApp…
         </button>
+        {ok.length > 0 && (
+          <div className="mmoney" aria-label="Banii pentru cei care urmează să vină">
+            <div>
+              <span>Urmează să vină: {ok.length} {ok.length > 1 ? "rezervări" : "rezervare"}</span>
+              <b>{lei(ok.reduce((a, b) => a + b.total, 0))}</b>
+            </div>
+            <div>
+              <span>Avansuri primite</span>
+              <b>{lei(ok.reduce((a, b) => a + b.amountPaid, 0))}</b>
+            </div>
+            <div className="left">
+              <span>Mai e de încasat</span>
+              <b>{lei(ok.reduce((a, b) => a + Math.max(0, b.total - b.amountPaid), 0))}</b>
+            </div>
+          </div>
+        )}
         <h3>Așteaptă răspunsul dumneavoastră</h3>
         {pending.length ? pending.map(card) : <p>Nu e nimic de confirmat.</p>}
         <h3>Urmează să vină</h3>
@@ -690,7 +710,7 @@ export function AdminApp({ initial, revs, who, start = "home", tg }: { initial: 
                     window.scrollTo(0, 0);
                   }}
                 >
-                  📞 Vine cineva care a sunat: scriu cine și prețul
+                  📞 Rezervare de la telefon, WhatsApp…: scriu cine și prețul
                 </button>
               )}
               {toOpen.length > 0 && (

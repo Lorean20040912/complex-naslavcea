@@ -97,6 +97,8 @@ export const bookings = sqliteTable(
     statusAt: text("status_at").notNull().default(""),
     // Several rooms booked together share the code of the first one; "" for a booking on its own.
     groupCode: text("group_code").notNull().default(""),
+    // Where a booking written in by the host came from: "telefon", "whatsapp", "viber", ... ("" for the site).
+    source: text("source").notNull().default(""),
   },
   (t) => [index("bookings_unit_dates_idx").on(t.unitId, t.checkIn, t.checkOut), index("bookings_email_idx").on(t.email)],
 );
